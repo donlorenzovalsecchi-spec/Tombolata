@@ -24,7 +24,7 @@ nav.tab button[aria-current=true]{background:#fff;color:var(--rosso)}
 .tab90 button.ult{background:var(--oro);color:#2a1a1e;border-color:var(--oro)}
 .feed{max-height:70vh;overflow:auto;display:grid;gap:8px}
 .sg{border:1px solid var(--linea);border-left:6px solid var(--linea);border-radius:10px;padding:10px 12px;background:var(--bg)}
-.sg.valida{border-left-color:#1c8a4f}.sg.pari_merito,.sg.esaurito{border-left-color:var(--oro)}.sg.non_valida,.sg.gia_vinto{border-left-color:#c9b3b8;opacity:.75}.sg.annullata{opacity:.5;text-decoration:line-through}
+.sg.valida{border-left-color:#1c8a4f}.sg.pari_merito,.sg.esaurito{border-left-color:var(--oro)}.sg.non_valida,.sg.gia_vinto,.sg.riga_usata{border-left-color:#c9b3b8;opacity:.75}.sg.annullata{opacity:.5;text-decoration:line-through}
 .sg .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
 .sg small{color:var(--muto)}
 .premio{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--linea);flex-wrap:wrap}
@@ -33,16 +33,25 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
 .prog{height:10px;background:var(--linea);border-radius:99px;overflow:hidden;margin-top:10px}.prog>div{height:100%;background:var(--abete);width:0}
 #stampa{display:none}
 @media print{
-  @page{size:A4;margin:10mm}
-  body{background:#fff}
+  @page{size:A4 portrait;margin:10mm}
+  html,body{background:#fff;margin:0;padding:0}
   body>*:not(#stampa){display:none!important}
-  #stampa{display:block}
-  .pagina{page-break-after:always;display:grid;gap:6mm}
-  .pagina.g3{grid-template-rows:repeat(3,auto)}
-  .pagina.g10{grid-template-columns:1fr 1fr;gap:4mm 5mm}
-  .pagina.g10 .cl{font-size:15px;aspect-ratio:1/1}
-  .pagina.g3 .cl{font-size:26px}
-  .cartella{max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #stampa{display:block;width:190mm}
+  /* dimensioni fisse in mm: ogni foglio contiene esattamente le sue cartelle */
+  .pagina{height:270mm;overflow:hidden;display:grid;break-after:page;page-break-after:always;break-inside:avoid}
+  .pagina:last-child{break-after:auto;page-break-after:auto}
+  .pagina.g10{grid-template-columns:repeat(2,92mm);grid-template-rows:repeat(5,51mm);gap:3.5mm 6mm;align-content:start}
+  .pagina.g3{grid-template-columns:190mm;grid-template-rows:repeat(3,86mm);gap:5mm;align-content:start}
+  .pagina .cartella{max-width:none;height:100%;width:100%;display:flex;flex-direction:column;padding:2mm;border-width:.5mm;border-radius:3mm;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pagina .ct-testa{padding:0 1mm 1.5mm;font-size:9pt;flex:none}
+  .pagina .ct-testa b{font-size:11pt}
+  .pagina .ct-piede{padding:1.2mm 1mm 0;font-size:7pt;flex:none}
+  .pagina .griglia{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr));gap:.8mm}
+  .pagina .cl{aspect-ratio:auto;border-radius:1.2mm;font-size:13pt}
+  .pagina.g3 .ct-testa{font-size:12pt}.pagina.g3 .ct-testa b{font-size:15pt}
+  .pagina.g3 .ct-piede{font-size:9pt}
+  .pagina.g3 .griglia{gap:1.2mm}
+  .pagina.g3 .cl{font-size:26pt}
 }
 </style>
 </head>
@@ -175,7 +184,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   let PWD = '';
   try { PWD = sessionStorage.getItem('tombola_pwd') || ''; } catch {}
   let stato = null, timer = null;
-  const ESITI = { valida: 'Valida', non_valida: 'Non valida', esaurito: 'Premio esaurito', pari_merito: 'Possibile pari merito', gia_vinto: 'Già vinto', annullata: 'Annullata' };
+  const ESITI = { valida: 'Valida', non_valida: 'Non valida', esaurito: 'Premio esaurito', pari_merito: 'Possibile pari merito', gia_vinto: 'Già vinto', riga_usata: 'Riga già premiata', annullata: 'Annullata' };
   const ora = s => new Date(s).toLocaleTimeString('it-IT');
   const a = (fn, args = {}) => rpc(fn, { p: PWD, ...args });
 
@@ -218,9 +227,9 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     }
     $('sequenza').textContent = est.length ? 'Sequenza: ' + est.map(e => e.numero).join(' · ') : '';
     const solo = $('soloUtili').checked;
-    const seg = stato.segnalazioni.filter(s => !solo || !['non_valida', 'gia_vinto'].includes(s.esito));
+    const seg = stato.segnalazioni.filter(s => !solo || !['non_valida', 'gia_vinto', 'riga_usata'].includes(s.esito));
     $('feed').innerHTML = seg.length ? seg.map(s => `<div class="sg ${esc(s.esito)}">
-      <div class="t"><span>${esc(NOME_TIPO[s.tipo] || s.tipo)} · cartella ${esc(s.cartella_id)}${s.famiglia ? ' · ' + esc(s.famiglia) : ''}</span><span class="pill">${esc(ESITI[s.esito] || s.esito)}</span></div>
+      <div class="t"><span>${esc(NOME_TIPO[s.tipo] || s.tipo)} · cartella ${esc(s.cartella_id)}${s.riga ? ' · riga ' + esc(s.riga) : ''}${s.famiglia ? ' · ' + esc(s.famiglia) : ''}</span><span class="pill">${esc(ESITI[s.esito] || s.esito)}</span></div>
       <small>${ora(s.at)}${s.numero_decisivo ? ` · completato con il ${esc(s.numero_decisivo)} (${esc(s.raggiunto_al)}° estratto)` : ''} · segnalato al ${esc(s.estratti_al_momento)}° estratto${s.premio ? ' · ' + esc(s.premio) : ''}</small>
       ${s.esito === 'valida' ? `<div style="margin-top:6px"><button class="picc sec" data-annvin="${s.id}">Annulla vincita</button></div>` : ''}
       ${['pari_merito', 'esaurito'].includes(s.esito) ? `<div style="margin-top:6px"><button class="picc verde" data-pari="${s.id}">Conferma come pari merito</button></div>` : ''}
