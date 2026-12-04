@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabellone tombolata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Tabellone per la diretta: pensato per 1920×1080 (sorgente browser di OBS), scala con la finestra. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+.sc{display:grid;grid-template-columns:30vw minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2.4vw;height:100%;padding:2.6vw}
+.sx{display:flex;flex-direction:column;gap:1.2vw}
+h1{margin:0;font-size:2.6vw;line-height:1.05}
+.palla{width:min(17vw,30vh);height:min(17vw,30vh);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c9,#f2b705 55%,#b88400);color:#3a1d06;display:grid;place-items:center;font-weight:700;font-size:min(9vw,16vh);align-self:center;box-shadow:0 1vw 2.4vw #0007}
+.palla.nuova{animation:pop .7s ease}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.palla.nuova{animation:none}}
+.cont{text-align:center;font-size:1.5vw;opacity:.85}
+.prec{display:flex;justify-content:center;gap:.7vw}
+.prec span{width:3.6vw;height:3.6vw;border-radius:50%;background:#fff;color:#b0122c;font-weight:700;display:grid;place-items:center;font-size:1.7vw}
+.premi{background:#0006;border-radius:1vw;padding:1vw 1.3vw;font-size:min(1.15vw,2vh);flex:1;min-height:0;overflow:hidden}
+.sx{min-height:0}.palla{flex:none}
+.premi div{display:flex;justify-content:space-between;gap:1vw;padding:.25vw 0;border-bottom:1px solid #fff2}
+.premi .v{color:#f2b705;font-weight:700}.premi .c{opacity:.45;text-decoration:line-through}
+.tab{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));min-height:0;gap:.5vw;background:#b0122c;padding:1vw;border-radius:1.4vw;height:100%}
+.tab span{display:grid;place-items:center;border-radius:.6vw;background:#ffffff14;color:#ffffff55;font-size:min(2.4vw,4vh);font-weight:700;min-height:0;font-variant-numeric:tabular-nums}
+.tab span.si{background:#fff;color:#b0122c}
+.tab span.ult{background:#f2b705;color:#3a1d06}
+.tab span:nth-child(10n+5){margin-right:.6vw}
+.tab span:nth-child(n+31):nth-child(-n+40),.tab span:nth-child(n+61):nth-child(-n+70){margin-bottom:.6vw}
+.err{position:fixed;bottom:1vw;left:1vw;font-size:1vw;opacity:.7}
+</style>
+</head>
+<body>
+<div class="sc">
+  <div class="sx">
+    <h1 id="titolo">Tombolata di Natale</h1>
+    <div class="palla" id="palla">–</div>
+    <div class="cont" id="cont">In attesa della prima estrazione</div>
+    <div class="prec" id="prec"></div>
+    <div class="premi" id="premi"></div>
+  </div>
+  <div class="tab" id="tab"></div>
+</div>
+<div class="err" id="err"></div>
+<script src="comune.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  $('tab').innerHTML = Array.from({ length: 90 }, (_, i) => `<span data-n="${i + 1}">${i + 1}</span>`).join('');
+  let ultimo = null;
+  async function aggiorna() {
+    try {
+      const s = await rpc('stato_pubblico');
+      $('err').textContent = '';
+      $('titolo').textContent = s.titolo;
+      const num = s.numeri, set = new Set(num), u = num.at(-1);
+      if (u !== ultimo) {
+        $('palla').textContent = u ?? '–';
+        $('palla').classList.remove('nuova'); void $('palla').offsetWidth; if (u) $('palla').classList.add('nuova');
+        ultimo = u;
+      }
+      $('cont').textContent = num.length ? `${num.length}° numero estratto` : 'In attesa della prima estrazione';
+      $('prec').innerHTML = num.slice(-6, -1).reverse().map(n => `<span>${n}</span>`).join('');
+      for (const el of $('tab').children) { const n = +el.dataset.n; el.className = n === u ? 'ult' : set.has(n) ? 'si' : ''; }
+      $('premi').innerHTML = s.premi.map(p => `<div class="${p.stato === 'assegnato' ? 'v' : p.stato === 'chiuso' ? 'c' : ''}">
+        <span>${esc(NOME_TIPO[p.tipo])} · ${esc(p.descrizione)}</span>
+        <span>${p.stato === 'assegnato' ? 'Cartella ' + esc(p.cartella) + (p.famiglia ? ' · ' + esc(p.famiglia) : '') : p.stato === 'chiuso' ? 'chiuso' : 'in palio'}</span></div>`).join('');
+    } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
+  }
+  aggiorna(); setInterval(aggiorna, 2000);
+}
+</script>
+</body>
+</html>

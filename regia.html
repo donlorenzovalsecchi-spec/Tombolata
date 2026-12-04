@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Regia tombolata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stile.css">
+<style>
+.wrap{max-width:1240px}
+nav.tab{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+nav.tab button{background:#fff2;color:#fff}
+nav.tab button[aria-current=true]{background:#fff;color:var(--rosso)}
+.vista[hidden]{display:none}
+.regia{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.regia{grid-template-columns:minmax(0,1fr)}}
+.ultimo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.palla{width:110px;height:110px;border-radius:50%;background:var(--oro);color:#2a1a1e;display:grid;place-items:center;font-size:56px;font-weight:700;flex:none}
+.tab90{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:16px}
+.tab90 button{min-height:40px;padding:0;border-radius:8px;background:var(--bg);color:var(--ink);border:1.5px solid var(--linea);font-variant-numeric:tabular-nums}
+.tab90 button.si{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.tab90 button.ult{background:var(--oro);color:#2a1a1e;border-color:var(--oro)}
+.feed{max-height:70vh;overflow:auto;display:grid;gap:8px}
+.sg{border:1px solid var(--linea);border-left:6px solid var(--linea);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.sg.valida{border-left-color:#1c8a4f}.sg.pari_merito,.sg.esaurito{border-left-color:var(--oro)}.sg.non_valida,.sg.gia_vinto{border-left-color:#c9b3b8;opacity:.75}.sg.annullata{opacity:.5;text-decoration:line-through}
+.sg .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
+.sg small{color:var(--muto)}
+.premio{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--linea);flex-wrap:wrap}
+.premio .pill.assegnato{background:#1c8a4f;color:#fff}.premio .pill.chiuso{background:#8a7a7e;color:#fff}.premio .pill.in_palio{background:var(--oro);color:#2a1a1e}
+table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid var(--linea);text-align:left}
+.prog{height:10px;background:var(--linea);border-radius:99px;overflow:hidden;margin-top:10px}.prog>div{height:100%;background:var(--abete);width:0}
+#stampa{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#stampa){display:none!important}
+  #stampa{display:block}
+  .pagina{page-break-after:always;display:grid;gap:6mm}
+  .pagina.g3{grid-template-rows:repeat(3,auto)}
+  .pagina.g10{grid-template-columns:1fr 1fr;gap:4mm 5mm}
+  .pagina.g10 .cl{font-size:15px;aspect-ratio:1/1}
+  .pagina.g3 .cl{font-size:26px}
+  .cartella{max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="testata">
+  <div class="wrap">
+    <h1>Regia della tombolata</h1>
+    <p id="sottot">Pannello riservato all'organizzatore</p>
+    <nav class="tab" id="nav" hidden>
+      <button data-v="regia" aria-current="true">Estrazione</button>
+      <button data-v="premi">Premi</button>
+      <button data-v="cartelle">Cartelle</button>
+      <button data-v="imp">Impostazioni</button>
+    </nav>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+
+  <section id="login" class="box" style="max-width:460px">
+    <h2>Accesso</h2>
+    <form id="fLogin"><label for="pwd">Password organizzatore</label><input id="pwd" type="password" autocomplete="current-password" required>
+    <div style="margin-top:14px"><button type="submit">Entra</button></div></form>
+  </section>
+
+  <!-- ESTRAZIONE -->
+  <section class="vista" id="v-regia" hidden>
+    <div class="regia">
+      <div class="box">
+        <div class="ultimo">
+          <div class="palla" id="palla">–</div>
+          <div>
+            <div id="contEstr" class="muto">Nessun numero estratto</div>
+            <div class="riga" style="margin-top:10px">
+              <button id="bCaso">Estrai a caso</button>
+              <button class="sec" id="bAnnulla">Annulla ultimo</button>
+            </div>
+          </div>
+        </div>
+        <p class="muto" style="margin:14px 0 0">Estrazione dal sacchetto: tocca sul tabellone il numero uscito.</p>
+        <div class="tab90" id="tab90"></div>
+        <p class="muto" id="sequenza" style="margin-top:12px"></p>
+      </div>
+      <div>
+        <div class="box">
+          <div class="riga" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Segnalazioni</h2>
+            <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;flex:0 0 auto"><input type="checkbox" id="soloUtili" checked style="width:20px;min-height:20px"> nascondi non valide</label></div>
+          <div class="feed" id="feed" style="margin-top:10px"></div>
+        </div>
+        <div class="box"><h2>Premi</h2><div id="statoPremi"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREMI -->
+  <section class="vista" id="v-premi" hidden>
+    <div class="box">
+      <h2>Premi in palio</h2>
+      <p class="muto">Una riga per ogni premio. L'ordine dentro lo stesso tipo conta: il primo terno valido vince il primo premio "terno", e così via. I premi si possono modificare solo prima della prima estrazione.</p>
+      <label for="titoloSerata">Titolo della serata (compare sulle pagine)</label><input id="titoloSerata">
+      <label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="chiusura" style="width:22px;min-height:22px"> Quando viene vinto un premio, chiudi automaticamente quelli inferiori non ancora vinti (es. dopo la cinquina non si accettano più terni)</label>
+      <div class="scroll"><table style="margin-top:12px"><thead><tr><th>Tipo</th><th>Descrizione del premio</th><th></th></tr></thead><tbody id="tPremi"></tbody></table></div>
+      <div class="riga" style="margin-top:14px"><button class="sec" id="bAggPremio">Aggiungi premio</button><button id="bSalvaPremi">Salva premi</button></div>
+    </div>
+  </section>
+
+  <!-- CARTELLE -->
+  <section class="vista" id="v-cartelle" hidden>
+    <div class="box">
+      <h2>Genera cartelle</h2>
+      <p class="muto" id="infoCartelle"></p>
+      <div class="riga">
+        <div><label for="gQuante">Quante cartelle</label><input id="gQuante" type="number" min="1" max="10000" value="2500"></div>
+        <div><label for="gModo">Modalità</label><select id="gModo"><option value="sost">Sostituisci tutte (da 1)</option><option value="agg">Aggiungi in coda</option></select></div>
+        <button id="bGenera">Genera</button>
+      </div>
+      <div class="prog" id="prog" hidden><div></div></div>
+      <p class="muto">Ogni cartella è casuale e diversa dalle altre (3 righe × 9 colonne, 5 numeri per riga, colonne per decine) e ha un codice segreto che serve per segnalare le vincite.</p>
+    </div>
+    <div class="box">
+      <h2>Assegna a una famiglia</h2>
+      <div class="riga">
+        <div><label for="fDa">Dalla cartella</label><input id="fDa" type="number" min="1"></div>
+        <div><label for="fA">Alla cartella</label><input id="fA" type="number" min="1"></div>
+        <div style="flex-basis:240px"><label for="fNome">Famiglia (vuoto per togliere)</label><input id="fNome"></div>
+        <button class="verde" id="bAssegna">Assegna</button>
+      </div>
+    </div>
+    <div class="box">
+      <h2>Stampa, PDF ed elenco</h2>
+      <div class="riga">
+        <div><label for="pDa">Dalla cartella</label><input id="pDa" type="number" min="1" value="1"></div>
+        <div><label for="pA">Alla cartella</label><input id="pA" type="number" min="1" value="12"></div>
+        <div><label for="pFmt">Formato</label><select id="pFmt"><option value="10">10 per foglio A4 (risparmio carta)</option><option value="3">3 per foglio A4 (grandi)</option></select></div>
+      </div>
+      <div class="riga" style="margin-top:14px">
+        <button id="bAnteprima" class="sec">Anteprima</button>
+        <button id="bStampa">Stampa / salva PDF</button>
+        <button id="bCsv" class="verde">Scarica elenco (CSV)</button>
+      </div>
+      <p class="muto">Nella finestra di stampa scegli "Salva come PDF". L'elenco CSV contiene numero, codice, famiglia e un link personale per ogni cartella, utile per mandarle su WhatsApp.</p>
+      <div id="anteprima" style="display:grid;gap:12px;margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- IMPOSTAZIONI -->
+  <section class="vista" id="v-imp" hidden>
+    <div class="box">
+      <h2>Link da condividere</h2>
+      <p>Famiglie: <a id="lnkFam" href="index.html">index.html</a><br>Tabellone per la diretta (sorgente browser in OBS): <a id="lnkTab" href="tabellone.html">tabellone.html</a></p>
+    </div>
+    <div class="box">
+      <h2>Azzera la partita</h2>
+      <p class="muto">Cancella numeri estratti e segnalazioni e rimette in palio i premi. Cartelle e premi restano. Da usare dopo la prova generale.</p>
+      <div class="riga"><div><label for="confAzz">Scrivi AZZERA per confermare</label><input id="confAzz"></div><button id="bAzzera">Azzera partita</button></div>
+    </div>
+    <div class="box">
+      <h2>Cambia password</h2>
+      <div class="riga"><div><label for="nuovaPwd">Nuova password (almeno 8 caratteri)</label><input id="nuovaPwd" type="password" autocomplete="new-password"></div><button class="sec" id="bPwd">Cambia</button></div>
+    </div>
+  </section>
+
+</div></main>
+<div id="stampa"></div>
+
+<script src="comune.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let PWD = '';
+  try { PWD = sessionStorage.getItem('tombola_pwd') || ''; } catch {}
+  let stato = null, timer = null;
+  const ESITI = { valida: 'Valida', non_valida: 'Non valida', esaurito: 'Premio esaurito', pari_merito: 'Possibile pari merito', gia_vinto: 'Già vinto', annullata: 'Annullata' };
+  const ora = s => new Date(s).toLocaleTimeString('it-IT');
+  const a = (fn, args = {}) => rpc(fn, { p: PWD, ...args });
+
+  // ---------- accesso e navigazione ----------
+  async function entra() {
+    try {
+      stato = await a('admin_stato');
+      try { sessionStorage.setItem('tombola_pwd', PWD); } catch {}
+      $('login').hidden = true; $('nav').hidden = false;
+      mostraVista('regia'); disegna(); caricaPremiEditor();
+      clearInterval(timer); timer = setInterval(aggiorna, 3000);
+    } catch (e) { toast(e.message, 'err'); try { sessionStorage.removeItem('tombola_pwd'); } catch {} }
+  }
+  $('fLogin').addEventListener('submit', e => { e.preventDefault(); PWD = $('pwd').value; entra(); });
+  if (PWD) entra();
+
+  function mostraVista(v) {
+    for (const s of document.querySelectorAll('.vista')) s.hidden = s.id !== 'v-' + v;
+    for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.v === v);
+    if (v === 'cartelle') infoCartelle();
+  }
+  $('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) mostraVista(b.dataset.v); });
+
+  async function aggiorna() {
+    if (document.hidden) return;
+    try { stato = await a('admin_stato'); disegna(); } catch (e) { $('sottot').textContent = 'Problema di connessione: ' + e.message; }
+  }
+
+  // ---------- estrazione ----------
+  $('tab90').innerHTML = Array.from({ length: 90 }, (_, i) => `<button data-n="${i + 1}" aria-label="Numero ${i + 1}">${i + 1}</button>`).join('');
+
+  function disegna() {
+    $('sottot').textContent = stato.impostazioni.titolo;
+    const est = stato.estrazioni, set = new Set(est.map(e => e.numero)), ult = est.at(-1);
+    $('palla').textContent = ult ? ult.numero : '–';
+    $('contEstr').textContent = est.length ? `${est.length}° numero estratto · ne restano ${90 - est.length}` : 'Nessun numero estratto';
+    for (const b of $('tab90').children) {
+      const n = +b.dataset.n;
+      b.className = ult && n === ult.numero ? 'ult' : set.has(n) ? 'si' : '';
+    }
+    $('sequenza').textContent = est.length ? 'Sequenza: ' + est.map(e => e.numero).join(' · ') : '';
+    const solo = $('soloUtili').checked;
+    const seg = stato.segnalazioni.filter(s => !solo || !['non_valida', 'gia_vinto'].includes(s.esito));
+    $('feed').innerHTML = seg.length ? seg.map(s => `<div class="sg ${esc(s.esito)}">
+      <div class="t"><span>${esc(NOME_TIPO[s.tipo] || s.tipo)} · cartella ${esc(s.cartella_id)}${s.famiglia ? ' · ' + esc(s.famiglia) : ''}</span><span class="pill">${esc(ESITI[s.esito] || s.esito)}</span></div>
+      <small>${ora(s.at)}${s.numero_decisivo ? ` · completato con il ${esc(s.numero_decisivo)} (${esc(s.raggiunto_al)}° estratto)` : ''} · segnalato al ${esc(s.estratti_al_momento)}° estratto${s.premio ? ' · ' + esc(s.premio) : ''}</small>
+      ${s.esito === 'valida' ? `<div style="margin-top:6px"><button class="picc sec" data-annvin="${s.id}">Annulla vincita</button></div>` : ''}
+      ${['pari_merito', 'esaurito'].includes(s.esito) ? `<div style="margin-top:6px"><button class="picc verde" data-pari="${s.id}">Conferma come pari merito</button></div>` : ''}
+    </div>`).join('') : '<p class="muto">Ancora nessuna segnalazione.</p>';
+    $('statoPremi').innerHTML = stato.premi.map(p => `<div class="premio">
+      <span><b>${esc(NOME_TIPO[p.tipo])}</b> ${esc(p.descrizione)}${p.cartella ? ` → cartella <b>${esc(p.cartella)}</b>${p.famiglia ? ' (' + esc(p.famiglia) + ')' : ''}` : ''}</span>
+      <span><span class="pill ${p.stato}">${{ in_palio: 'In palio', assegnato: 'Vinto', chiuso: 'Chiuso' }[p.stato]}</span>
+      ${p.stato === 'in_palio' ? `<button class="picc sec" data-chiudi="${p.id}">Chiudi</button>` : p.stato === 'chiuso' ? `<button class="picc sec" data-riapri="${p.id}">Riapri</button>` : ''}</span>
+    </div>`).join('') || '<p class="muto">Nessun premio impostato.</p>';
+  }
+  $('soloUtili').addEventListener('change', disegna);
+
+  async function estrai(n) {
+    try {
+      const r = await a('admin_estrai', { p_numero: n ?? null });
+      toast('Estratto il ' + r.numero);
+      await aggiorna();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  $('bCaso').addEventListener('click', async () => { $('bCaso').disabled = true; await estrai(null); $('bCaso').disabled = false; });
+  $('tab90').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.className) return;
+    estrai(+b.dataset.n);
+  });
+  let confAnn = 0;
+  $('bAnnulla').addEventListener('click', async () => {
+    if (Date.now() - confAnn > 4000) { confAnn = Date.now(); toast('Premi di nuovo "Annulla ultimo" per confermare'); return; }
+    confAnn = 0;
+    try { const r = await a('admin_annulla_ultima'); toast('Annullato il ' + r.numero); aggiorna(); } catch (e) { toast(e.message, 'err'); }
+  });
+
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    try {
+      if (b.dataset.annvin) { if (b.dataset.ok) { await a('admin_annulla_vincita', { p_seg: +b.dataset.annvin }); toast('Vincita annullata: il premio torna in palio'); } else { b.dataset.ok = 1; b.textContent = 'Confermi?'; return; } }
+      else if (b.dataset.pari) { await a('admin_conferma_pari_merito', { p_seg: +b.dataset.pari, p_descr: '' }); toast('Pari merito confermato'); }
+      else if (b.dataset.chiudi) await a('admin_chiudi_premio', { p_premio: +b.dataset.chiudi });
+      else if (b.dataset.riapri) await a('admin_riapri_premio', { p_premio: +b.dataset.riapri });
+      else return;
+      aggiorna();
+    } catch (err) { toast(err.message, 'err'); }
+  });
+
+  // ---------- premi ----------
+  function rigaPremio(p = { tipo: 'terno', descrizione: '' }) {
+    return `<tr><td><select aria-label="Tipo">${TIPI.map(t => `<option value="${t}" ${t === p.tipo ? 'selected' : ''}>${NOME_TIPO[t]}</option>`).join('')}</select></td>
+      <td><input aria-label="Descrizione" value="${esc(p.descrizione)}"></td><td><button class="picc sec" data-rimp>Togli</button></td></tr>`;
+  }
+  function caricaPremiEditor() {
+    $('titoloSerata').value = stato.impostazioni.titolo;
+    $('chiusura').checked = stato.impostazioni.chiusura_automatica;
+    $('tPremi').innerHTML = stato.premi.filter(p => p.descrizione !== 'Pari merito').map(rigaPremio).join('');
+  }
+  $('bAggPremio').addEventListener('click', () => $('tPremi').insertAdjacentHTML('beforeend', rigaPremio()));
+  $('tPremi').addEventListener('click', e => { if (e.target.closest('[data-rimp]')) e.target.closest('tr').remove(); });
+  $('bSalvaPremi').addEventListener('click', async () => {
+    const cont = {}, lista = [];
+    for (const tr of $('tPremi').rows) {
+      const tipo = tr.querySelector('select').value;
+      cont[tipo] = (cont[tipo] || 0) + 1;
+      lista.push({ tipo, posizione: cont[tipo], descrizione: tr.querySelector('input').value.trim() || `${NOME_TIPO[tipo]} ${cont[tipo]}` });
+    }
+    lista.sort((x, y) => TIPI.indexOf(x.tipo) - TIPI.indexOf(y.tipo) || x.posizione - y.posizione);
+    try { await a('admin_salva_premi', { p_premi: lista, p_titolo: $('titoloSerata').value, p_chiusura: $('chiusura').checked }); toast('Premi salvati'); await aggiorna(); caricaPremiEditor(); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+
+  // ---------- cartelle ----------
+  function infoCartelle() {
+    $('infoCartelle').textContent = stato.n_cartelle ? `Nel database ci sono ${stato.n_cartelle} cartelle (dalla 1 alla ${stato.max_cartella}).` : 'Non ci sono ancora cartelle.';
+  }
+  const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+  const mescola = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  const ALFA = 'ACDEFHJKLMNPRTUVWXY3479';
+  const codice = () => Array.from({ length: 5 }, () => ALFA[rnd(ALFA.length)]).join('');
+
+  function generaCartella() {
+    let righe;
+    do { righe = [0, 1, 2].map(() => mescola([...Array(9).keys()]).slice(0, 5)); }
+    while (new Set(righe.flat()).size < 9);
+    const num = new Array(27).fill(0);
+    for (let c = 0; c < 9; c++) {
+      const lo = c === 0 ? 1 : c * 10, hi = c === 8 ? 90 : c * 10 + 9;
+      const quali = [0, 1, 2].filter(r => righe[r].includes(c));
+      const pool = mescola(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)).slice(0, quali.length).sort((x, y) => x - y);
+      quali.forEach((r, i) => num[r * 9 + c] = pool[i]);
+    }
+    return num;
+  }
+
+  let confGen = 0;
+  $('bGenera').addEventListener('click', async () => {
+    const quante = Math.min(10000, Math.max(1, parseInt($('gQuante').value, 10) || 0));
+    const sost = $('gModo').value === 'sost';
+    if (Date.now() - confGen > 5000) {
+      confGen = Date.now();
+      toast(sost && stato.n_cartelle ? `Attenzione: le ${stato.n_cartelle} cartelle esistenti verranno cancellate. Premi di nuovo Genera per confermare.` : 'Premi di nuovo Genera per confermare', sost && stato.n_cartelle ? 'err' : '');
+      return;
+    }
+    confGen = 0;
+    const base = sost ? 1 : (stato.max_cartella || 0) + 1;
+    const firme = new Set(), lista = [];
+    if (!sost && stato.n_cartelle) {
+      const es = await a('admin_cartelle', { p_da: 1, p_a: 1e6 });
+      es.forEach(c => firme.add(c.numeri.join(',')));
+    }
+    while (lista.length < quante) {
+      const n = generaCartella(), f = n.join(',');
+      if (firme.has(f)) continue;
+      firme.add(f); lista.push({ id: base + lista.length, codice: codice(), numeri: n });
+    }
+    $('bGenera').disabled = true; $('prog').hidden = false;
+    try {
+      for (let i = 0; i < lista.length; i += 250) {
+        await a('admin_carica_cartelle', { p_cartelle: lista.slice(i, i + 250), p_sostituisci: sost && i === 0 });
+        $('prog').firstElementChild.style.width = Math.round(Math.min(100, (i + 250) / lista.length * 100)) + '%';
+      }
+      toast(`Generate ${lista.length} cartelle (dalla ${base} alla ${base + lista.length - 1})`);
+    } catch (e) { toast(e.message, 'err'); }
+    $('bGenera').disabled = false;
+    await aggiorna(); infoCartelle();
+  });
+
+  $('bAssegna').addEventListener('click', async () => {
+    const da = +$('fDa').value, al = +$('fA').value || da;
+    if (!da) { toast('Indica le cartelle', 'err'); return; }
+    try { const n = await a('admin_assegna_famiglia', { p_da: da, p_a: al, p_famiglia: $('fNome').value }); toast(`${n} cartelle aggiornate`); } catch (e) { toast(e.message, 'err'); }
+  });
+
+  const urlFam = () => new URL('index.html', location.href).href;
+  const urlBreve = () => urlFam().replace(/^https?:\/\//, '').replace(/index\.html$/, '');
+  $('lnkFam').href = urlFam(); $('lnkFam').textContent = urlFam();
+  $('lnkTab').href = new URL('tabellone.html', location.href).href; $('lnkTab').textContent = $('lnkTab').href;
+
+  async function prendi() {
+    const da = +$('pDa').value || 1, al = +$('pA').value || da;
+    return a('admin_cartelle', { p_da: da, p_a: al });
+  }
+  const piede = c => `${c.famiglia ? esc(c.famiglia) + ' · ' : ''}Segnala le vincite su ${esc(urlBreve())}`;
+  $('bAnteprima').addEventListener('click', async () => {
+    try {
+      const l = (await prendi()).slice(0, 12);
+      $('anteprima').innerHTML = l.map(c => cartellaHTML(c, { codice: true, piede: piede(c) })).join('') || '<p class="muto">Nessuna cartella in questo intervallo.</p>';
+    } catch (e) { toast(e.message, 'err'); }
+  });
+  $('bStampa').addEventListener('click', async () => {
+    try {
+      const l = await prendi(), per = +$('pFmt').value;
+      if (!l.length) { toast('Nessuna cartella in questo intervallo', 'err'); return; }
+      let h = '';
+      for (let i = 0; i < l.length; i += per)
+        h += `<div class="pagina g${per}">${l.slice(i, i + per).map(c => cartellaHTML(c, { codice: true, piede: piede(c) })).join('')}</div>`;
+      $('stampa').innerHTML = h;
+      setTimeout(() => window.print(), 300);
+    } catch (e) { toast(e.message, 'err'); }
+  });
+  $('bCsv').addEventListener('click', async () => {
+    try {
+      const l = await prendi(), base = urlFam();
+      const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+      const righe = ['numero;codice;famiglia;link', ...l.map(c => [c.id, c.codice, q(c.famiglia), `${base}#c${c.id}-${c.codice}`].join(';'))];
+      const blob = new Blob(['﻿' + righe.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = `cartelle_${$('pDa').value}-${$('pA').value}.csv`;
+      document.body.appendChild(link); link.click(); link.remove();
+    } catch (e) { toast(e.message, 'err'); }
+  });
+
+  // ---------- impostazioni ----------
+  $('bAzzera').addEventListener('click', async () => {
+    if ($('confAzz').value.trim().toUpperCase() !== 'AZZERA') { toast('Scrivi AZZERA nella casella per confermare', 'err'); return; }
+    try { await a('admin_azzera_partita'); $('confAzz').value = ''; toast('Partita azzerata'); aggiorna(); } catch (e) { toast(e.message, 'err'); }
+  });
+  $('bPwd').addEventListener('click', async () => {
+    try { await a('admin_cambia_password', { p_nuova: $('nuovaPwd').value }); PWD = $('nuovaPwd').value; try { sessionStorage.setItem('tombola_pwd', PWD); } catch {} $('nuovaPwd').value = ''; toast('Password cambiata'); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
+</script>
+</body>
+</html>
