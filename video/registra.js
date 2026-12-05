@@ -14,15 +14,18 @@ const MSG = {
 };
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'it-IT' });
   await ctx.route('**/rest/v1/rpc/**', async r => {
     const fn = r.request().url().split('/').pop();
     let body = {};
     if (fn === 'numeri_estratti') body = { numeri: mock.estratti || [12, 45, 3], titolo: 'Tombolata di Natale' };
     else if (fn === 'vedi_cartella') body = CART;
     else if (fn === 'segnala') body = MSG[mock.esito];
+    else if (fn === 'registra_giocatore') body = { ok: true, msg: 'Cartella 27 registrata a nome di Maria Bianchi (Luino).' };
+    else if (fn === 'invia_foto') body = { ok: true, msg: 'Grazie! La foto comparirà in diretta dopo un rapido controllo degli organizzatori.' };
     await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
+  await ctx.route('**/storage/v1/object/foto/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"foto/in/demo.jpg"}' }));
   const p = await ctx.newPage();
   p.on('pageerror', e => console.error('ERR', e.message));
   await p.exposeFunction('setMock', m => { mock = { ...mock, ...m }; });

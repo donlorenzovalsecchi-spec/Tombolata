@@ -195,6 +195,11 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       <div class="riga"><div><label for="confAzz">Scrivi AZZERA per confermare</label><input id="confAzz"></div><button id="bAzzera">Azzera partita</button></div>
     </div>
     <div class="box">
+      <h2>Cancella le registrazioni</h2>
+      <p class="muto">Toglie nome, cognome e provenienza da tutte le cartelle (per esempio dopo la prova generale). Cartelle, codici, premi e partita restano come sono. I vincitori già registrati perderanno il nome nella classifica.</p>
+      <div class="riga"><div><label for="confReg">Scrivi CANCELLA per confermare</label><input id="confReg"></div><button id="bCancReg">Cancella registrazioni</button></div>
+    </div>
+    <div class="box">
       <h2>Cambia password</h2>
       <div class="riga"><div><label for="nuovaPwd">Nuova password (almeno 8 caratteri)</label><input id="nuovaPwd" type="password" autocomplete="new-password"></div><button class="sec" id="bPwd">Cambia</button></div>
     </div>
@@ -501,6 +506,10 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   $('bAzzera').addEventListener('click', async () => {
     if ($('confAzz').value.trim().toUpperCase() !== 'AZZERA') { toast('Scrivi AZZERA nella casella per confermare', 'err'); return; }
     try { await a('admin_azzera_partita'); $('confAzz').value = ''; toast('Partita azzerata'); aggiorna(); } catch (e) { toast(e.message, 'err'); }
+  });
+  $('bCancReg').addEventListener('click', async () => {
+    if ($('confReg').value.trim().toUpperCase() !== 'CANCELLA') { toast('Scrivi CANCELLA nella casella per confermare', 'err'); return; }
+    try { const n = await a('admin_cancella_registrazioni'); $('confReg').value = ''; toast(`Registrazioni cancellate (${n} cartelle)`); aggiorna(); } catch (e) { toast(e.message, 'err'); }
   });
   $('bPwd').addEventListener('click', async () => {
     try { await a('admin_cambia_password', { p_nuova: $('nuovaPwd').value }); PWD = $('nuovaPwd').value; try { sessionStorage.setItem('tombola_pwd', PWD); } catch {} $('nuovaPwd').value = ''; toast('Password cambiata'); }

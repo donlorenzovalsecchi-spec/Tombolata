@@ -129,6 +129,36 @@ h1.big{font-size:120px;line-height:1;margin:0;font-weight:700;letter-spacing:-1p
         <li><i>4</i>Toccate il pulsante per segnalarlo</li>
       </ol>
     </div>
+    <div class="dx" id="dx9">
+      <p class="h2" style="color:#b0122c">Chi gioca?</p>
+      <ol class="passi" id="passi9">
+        <li><i>1</i>Numero e codice della cartella</li>
+        <li><i>2</i>Nome e cognome</li>
+        <li><i>3</i>Luino o Gorgonzola</li>
+        <li><i>4</i>Toccate "Registra"</li>
+      </ol>
+      <div id="classifica9" style="margin-top:40px">
+        <p style="font-size:34px;font-weight:600;margin:0 0 16px;color:#6d5a5f">Classifica premi</p>
+        <div style="background:#0c3326;color:#fff;border-radius:24px;padding:26px 32px;font-size:36px;display:flex;justify-content:space-between;gap:20px"><span>Terno · Primo terno</span><b style="color:#f2b705">Maria Bianchi (Luino)</b></div>
+      </div>
+      <div id="sfida9" style="margin-top:30px;display:flex;gap:24px">
+        <div style="flex:1;background:#b0122c;color:#fff;border-radius:28px;padding:26px;text-align:center;font-size:40px;font-weight:700"><span style="display:block;font-size:90px;line-height:1" id="nL">3</span>Luino</div>
+        <div style="flex:1;background:#0f4a35;color:#fff;border-radius:28px;padding:26px;text-align:center;font-size:40px;font-weight:700"><span style="display:block;font-size:90px;line-height:1" id="nG">2</span>Gorgonzola</div>
+      </div>
+    </div>
+    <div class="dx" id="dx10">
+      <p class="h2" style="color:#b0122c">Mandateci una foto!</p>
+      <ol class="passi" id="passi10">
+        <li><i>1</i>Numero, codice e famiglia</li>
+        <li><i>2</i>Scegliete la foto</li>
+        <li><i>3</i>Date il consenso e inviate</li>
+      </ol>
+      <div id="polaroid10" style="position:absolute;left:120px;top:150px;background:#fffdf8;padding:22px 22px 0;box-shadow:0 30px 60px #0004;width:640px">
+        <img id="img10" style="display:block;width:100%" alt="">
+        <p style="margin:0;text-align:center;font-size:40px;font-weight:700;padding:22px 0 26px">Famiglia Bianchi</p>
+        <span style="position:absolute;top:-24px;right:-24px;background:#f2b705;font-weight:700;font-size:30px;padding:10px 24px;border-radius:99px;transform:rotate(6deg)">In diretta</span>
+      </div>
+    </div>
   </section>
 
   <!-- 8 consigli e saluti -->
@@ -197,15 +227,41 @@ function scorri(sel, off = 20) { const e = doc().querySelector(sel); if (e) fr.c
 const fatte = new Set();
 async function una(id, cond, fn) { if (cond && !fatte.has(id)) { fatte.add(id); await fn(); } }
 
+// illustrazione per la scena delle foto (disegnata, nessuna persona reale)
+function disegnoFamiglia() {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 900); grd.addColorStop(0, '#f4d9b8'); grd.addColorStop(1, '#e8c39a'); g.fillStyle = grd; g.fillRect(0, 0, 1200, 900);
+  g.fillStyle = '#8c5a3c'; g.fillRect(0, 640, 1200, 260);                          // tavolo
+  // albero
+  g.fillStyle = '#0f4a35'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(980, 90 + k * 120); g.lineTo(830 - k * 30, 330 + k * 120); g.lineTo(1130 + k * 30, 330 + k * 120); g.fill(); }
+  g.fillStyle = '#5a3a26'; g.fillRect(955, 570, 50, 70);
+  [[930,250,'#f2b705'],[1030,330,'#b0122c'],[900,420,'#fff'],[1060,470,'#f2b705'],[960,520,'#b0122c']].forEach(([x,y,col]) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); });
+  g.fillStyle = '#f2b705'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 50, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(980 + r * Math.cos(a), 80 + r * Math.sin(a)); } g.fill();
+  // persone stilizzate
+  [[200,'#b0122c',1],[420,'#0f4a35',.85],[620,'#f2b705',.7]].forEach(([x,col,sc]) => {
+    g.fillStyle = col; g.beginPath(); g.ellipse(x, 640 - 150 * sc, 120 * sc, 190 * sc, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#f1c7a5'; g.beginPath(); g.arc(x, 640 - 330 * sc, 80 * sc, 0, 7); g.fill();
+    g.fillStyle = '#2a1a1e'; g.beginPath(); g.arc(x - 26 * sc, 640 - 340 * sc, 8, 0, 7); g.arc(x + 26 * sc, 640 - 340 * sc, 8, 0, 7); g.fill();
+    g.strokeStyle = '#2a1a1e'; g.lineWidth = 6; g.beginPath(); g.arc(x, 640 - 315 * sc, 28 * sc, .2, Math.PI - .2); g.stroke();
+  });
+  // cartelle sul tavolo
+  [[120,700],[480,720]].forEach(([x,y]) => { g.fillStyle = '#fff'; g.fillRect(x, y, 300, 110); g.strokeStyle = '#b0122c'; g.lineWidth = 6; g.strokeRect(x, y, 300, 110);
+    g.fillStyle = '#b0122c'; for (let i = 0; i < 5; i++) g.fillRect(x + 20 + i * 56, y + 25 + (i % 2) * 34, 36, 26); });
+  return c;
+}
+const ILLU = disegnoFamiglia();
+let ILLU_BLOB = null; ILLU.toBlob(b => ILLU_BLOB = b, 'image/jpeg', .9);
+
 // ---------- seek ----------
 let scenaCorr = -1;
 async function seek(t) {
   let i = TL.scene.findIndex(s => t < s.end); if (i < 0) i = TL.scene.length - 1;
   const S = TL.scene[i], lt = t - S.start, F = S.frasi.map(f => f.start - S.start);
   if (i !== scenaCorr) { document.querySelectorAll('.scena').forEach(s => s.style.display = 'none'); scenaCorr = i; }
-  const id = i + 1;
-  const el = $('sc' + (id === 7 ? 6 : id)); el.style.display = 'block';
-  $('phone').style.display = [4, 6, 7].includes(id) ? 'block' : 'none';
+  const id = { intro: 1, cose: 2, cartella: 3, sito: 4, premi: 5, segnala: 6, telefono: 7, fine: 8, chi: 9, foto: 10 }[S.chiave];
+  const el = $('sc' + ([7, 9, 10].includes(id) ? 6 : id)); el.style.display = 'block';
+  $('phone').style.display = [4, 6, 7, 9, 10].includes(id) ? 'block' : 'none';
+  if ([6, 7, 9, 10].includes(id)) for (const k of [6, 7, 9, 10]) $('dx' + k).style.display = k === id ? 'block' : 'none';
   $('url').style.display = [1, 8].includes(id) || id === 4 ? 'none' : 'block';
 
   // sottotitoli
@@ -248,7 +304,7 @@ async function seek(t) {
     await una('s4link', lt >= tapT, async () => { await caricaSito('sito/index.html?l=1#c27-K4F7P'); });
     const an = document.querySelector('#phone .tocchi');
     if (lt >= F[2]) {
-      const r1 = rettangolo('#sNum'), r2 = rettangolo('#sCod'), p = inOut(lt, F[2], .4);
+      const r1 = rettangolo('#rNum'), r2 = rettangolo('#rCod'), p = inOut(lt, F[2], .4);
       if (r1 && r2) an.innerHTML = `<div class="anello solo" style="left:${r1.left - 8}px;top:${r1.top - 8}px;width:${r2.right - r1.left + 16}px;height:${r1.height + 16}px;opacity:${p}"></div>`;
     } else disegnaTocchi(lt);
   }
@@ -284,8 +340,7 @@ async function seek(t) {
     if (lab) { et.style.display = 'block'; et.textContent = lab; et.style.left = '660px'; et.style.top = '860px'; et.style.opacity = inOut(lt, F[3], .4); } else et.style.display = 'none';
   }
   if (id === 6) {
-    $('dx6').style.display = 'block'; $('dx7').style.display = 'none';
-    await una('s6load', true, async () => { tocchi.length = 0; await setMock({ esito: 'valida' }); await caricaSito('sito/index.html?l=2'); });
+    await una('s6load', true, async () => { tocchi.length = 0; await setMock({ esito: 'valida' }); await caricaSito('sito/index.html?l=2'); scorri('#hSeg', 30); });
     const li = $('passi6').children;
     const T1 = F[1], T2 = F[2], Tc = F[2] + 1.9, Td = F[2] + 3.6;
     if (lt >= T1) { scrivi('#sNum', '27', (lt - T1) / .6); scrivi('#sCod', 'K4F7P', (lt - T1 - .8) / 1.2); }
@@ -302,7 +357,6 @@ async function seek(t) {
     disegnaTocchi(lt);
   }
   if (id === 7) {
-    $('dx6').style.display = 'none'; $('dx7').style.display = 'block';
     await una('s7load', true, async () => {
       tocchi.length = 0; await setMock({ esito: 'valida', estratti: ESTRATTI });
       try { fr.contentWindow.localStorage.clear(); } catch {}
@@ -323,6 +377,41 @@ async function seek(t) {
     fadeIn($('k1'), lt, F[1] - .2, 60); fadeIn($('k2'), lt, F[2] - .2, 60);
     const p = inOut(lt, F[5] - .4, .8); $('fine8').style.display = 'block'; $('fine8').style.opacity = p; if (p > 0) neve($('neve8'), lt);
     $('url').style.display = p > 0 ? 'none' : 'block';
+  }
+  if (id === 9) {
+    await una('s9load', true, async () => { tocchi.length = 0; try { fr.contentWindow.localStorage.clear(); } catch {} await caricaSito('sito/index.html?l=4'); scorri('#hChi', 20); });
+    const li = $('passi9').children;
+    const T1 = F[1], Tp = F[2] + 1.2, Tr = F[2] + 3.0;
+    if (lt >= T1) { scrivi('#rNum', '27', (lt - T1) / .5); scrivi('#rCod', 'K4F7P', (lt - T1 - .6) / .9); scrivi('#rNome', 'Maria', (lt - T1 - 1.7) / .7); scrivi('#rCogn', 'Bianchi', (lt - T1 - 2.6) / .8); }
+    await una('s9prov', lt >= Tp, async () => tocca('#rProv button[data-p=Luino]', lt));
+    await una('s9reg', lt >= Tr, async () => { tocca('#bChi', lt); await new Promise(r => setTimeout(r, 700)); });
+    const att = lt >= Tr ? 3 : lt >= F[2] ? 2 : lt >= T1 + 1.6 ? 1 : lt >= T1 ? 0 : -1;
+    [...li].forEach((l, j) => l.className = j === att ? 'on' : '');
+    $('passi9').style.display = lt >= F[3] ? 'none' : 'grid';
+    const pc = inOut(lt, F[3] - .1, .5); $('classifica9').style.opacity = pc; $('classifica9').style.transform = `translateX(${(1 - pc) * 40}px)`;
+    const ps = inOut(lt, F[4] - .1, .5); $('sfida9').style.opacity = ps; $('sfida9').style.transform = `translateY(${(1 - ps) * 40}px)`;
+    disegnaTocchi(lt);
+  }
+  if (id === 10) {
+    await una('s10load', true, async () => { tocchi.length = 0; await caricaSito('sito/index.html?l=5'); scorri('#hFoto', 20); if (!$('img10').src) $('img10').src = ILLU.toDataURL('image/jpeg', .9); });
+    const li = $('passi10').children;
+    const T1 = F[1], Tf = F[2] + .1, Tc = F[2] + 1.2, Ti = F[2] + 2.2;
+    if (lt >= T1) { scrivi('#fNum', '27', (lt - T1) / .5); scrivi('#fCod', 'K4F7P', (lt - T1 - .6) / .9); scrivi('#fFam', 'Famiglia Bianchi', (lt - T1 - 1.7) / 1.4); }
+    await una('s10file', lt >= Tf, async () => {
+      const w = fr.contentWindow, dt = new w.DataTransfer();
+      dt.items.add(new w.File([ILLU_BLOB], 'famiglia.jpg', { type: 'image/jpeg' }));
+      const inp = doc().getElementById('fFile'); inp.files = dt.files; inp.dispatchEvent(new w.Event('change', { bubbles: true }));
+      tocca('#fFile', lt); await new Promise(r => setTimeout(r, 400)); scorri('#fFam', 20);
+    });
+    await una('s10ok', lt >= Tc, async () => tocca('#fOk', lt));
+    await una('s10inv', lt >= Ti, async () => { tocca('#bFoto', lt); await new Promise(r => setTimeout(r, 1200)); doc().getElementById('esitoFoto').scrollIntoView({ block: 'end' }); });
+    const att = lt >= Tc ? 2 : lt >= Tf ? 1 : lt >= T1 ? 0 : -1;
+    [...li].forEach((l, j) => l.className = j === att ? 'on' : '');
+    $('passi10').style.display = lt >= F[3] - .1 ? 'none' : 'grid';
+    const pp = inOut(lt, F[3] - .1, .8);
+    $('polaroid10').style.display = pp > 0 ? 'block' : 'none';
+    $('polaroid10').style.opacity = pp; $('polaroid10').style.transform = `rotate(${-3 + (1 - pp) * 8}deg) scale(${.85 + pp * .15})`;
+    disegnaTocchi(lt);
   }
   return true;
 }
