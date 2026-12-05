@@ -30,6 +30,9 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
 .tab span.ult{background:#f2b705;color:#3a1d06}
 .tab span:nth-child(10n+5){margin-right:.6vw}
 .tab span:nth-child(n+31):nth-child(-n+40),.tab span:nth-child(n+61):nth-child(-n+70){margin-bottom:.6vw}
+.sfida{display:flex;gap:.8vw;font-size:1.4vw;font-weight:700}
+.sfida span{flex:1;background:#fff;color:#b0122c;border-radius:.8vw;padding:.5vw .8vw;text-align:center}
+.sfida b{font-size:2vw;display:block;line-height:1.1}
 .err{position:fixed;bottom:1vw;left:1vw;font-size:1vw;opacity:.7}
 </style>
 </head>
@@ -40,6 +43,7 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
     <div class="palla" id="palla">–</div>
     <div class="cont" id="cont">In attesa della prima estrazione</div>
     <div class="prec" id="prec"></div>
+    <div class="sfida" id="sfida"></div>
     <div class="premi" id="premi"></div>
   </div>
   <div class="tab" id="tab"></div>
@@ -65,9 +69,11 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
       $('cont').textContent = num.length ? `${num.length}° numero estratto` : 'In attesa della prima estrazione';
       $('prec').innerHTML = num.slice(-6, -1).reverse().map(n => `<span>${n}</span>`).join('');
       for (const el of $('tab').children) { const n = +el.dataset.n; el.className = n === u ? 'ult' : set.has(n) ? 'si' : ''; }
+      const pv = s.provenienze || { Luino: 0, Gorgonzola: 0 };
+      $('sfida').innerHTML = `<span><b>${+pv.Luino}</b>Luino</span><span><b>${+pv.Gorgonzola}</b>Gorgonzola</span>`;
       $('premi').innerHTML = s.premi.map(p => `<div class="${p.stato === 'assegnato' ? 'v' : p.stato === 'chiuso' ? 'c' : ''}">
         <span>${esc(NOME_TIPO[p.tipo])} · ${esc(p.descrizione)}</span>
-        <span>${p.stato === 'assegnato' ? 'Cartella ' + esc(p.cartella) + (p.famiglia ? ' · ' + esc(p.famiglia) : '') : p.stato === 'chiuso' ? 'chiuso' : 'in palio'}</span></div>`).join('');
+        <span>${p.stato === 'assegnato' ? esc(([p.nome, p.provenienza && '(' + p.provenienza + ')'].filter(Boolean).join(' ')) || p.famiglia || 'Cartella ' + p.cartella) : p.stato === 'chiuso' ? 'chiuso' : 'in palio'}</span></div>`).join('');
     } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
   }
   aggiorna(); setInterval(aggiorna, 2000);

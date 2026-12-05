@@ -57,6 +57,12 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   .pagina.g3 .ct-piede{font-size:9pt}
   .pagina.g3 .griglia{gap:1.2mm}
   .pagina.g3 .cl{font-size:26pt}
+  .elenco{font:10.5pt/1.35 Rubik,sans-serif;color:#000}
+  .elenco h1{font-size:18pt;margin:0 0 2mm}.elenco p{margin:0 0 5mm}
+  .elenco table{width:100%;border-collapse:collapse}
+  .elenco th,.elenco td{border:.3mm solid #999;padding:2mm;text-align:left;vertical-align:top}
+  .elenco th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .elenco tr{break-inside:avoid}.elenco .spunta{width:22mm}
 }
 </style>
 </head>
@@ -107,7 +113,8 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
             <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;flex:0 0 auto"><input type="checkbox" id="soloUtili" checked style="width:20px;min-height:20px"> nascondi non valide</label></div>
           <div class="feed" id="feed" style="margin-top:10px"></div>
         </div>
-        <div class="box"><h2>Premi</h2><div id="statoPremi"></div></div>
+        <div class="box"><div class="riga" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Premi</h2><button class="picc" id="bElenco" style="flex:0 0 auto">Stampa elenco premi</button></div>
+          <p class="muto" id="conteggi" style="margin:8px 0"></p><div id="statoPremi"></div></div>
       </div>
     </div>
   </section>
@@ -195,6 +202,10 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
 
 </div></main>
 <div id="stampa"></div>
+<dialog id="dDati"><h2>Dati del vincitore</h2><p class="muto" id="dDatiCart"></p>
+  <form id="fDati" method="dialog"><div class="riga"><div><label for="dNome">Nome</label><input id="dNome"></div><div><label for="dCogn">Cognome</label><input id="dCogn"></div></div>
+  <label for="dProv">Provenienza</label><select id="dProv"><option value="">—</option><option>Luino</option><option>Gorgonzola</option></select>
+  <div class="riga" style="justify-content:end;margin-top:16px"><button type="button" class="sec" id="dAnn">Annulla</button><button type="submit" id="dSalva">Salva</button></div></form></dialog>
 
 <script src="comune.js"></script>
 <script>
@@ -205,6 +216,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   let stato = null, timer = null;
   const ESITI = { valida: 'Valida', non_valida: 'Non valida', esaurito: 'Premio esaurito', pari_merito: 'Possibile pari merito', gia_vinto: 'Già vinto', riga_usata: 'Riga già premiata', annullata: 'Annullata' };
   const ora = s => new Date(s).toLocaleTimeString('it-IT');
+  const chi = x => { const n = [x.nome, x.cognome].filter(Boolean).join(' '); return n ? n + (x.provenienza ? ' (' + x.provenienza + ')' : '') : (x.famiglia || ''); };
   const a = (fn, args = {}) => rpc(fn, { p: PWD, ...args });
 
   // ---------- accesso e navigazione ----------
@@ -250,13 +262,16 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     const solo = $('soloUtili').checked;
     const seg = stato.segnalazioni.filter(s => !solo || !['non_valida', 'gia_vinto', 'riga_usata'].includes(s.esito));
     $('feed').innerHTML = seg.length ? seg.map(s => `<div class="sg ${esc(s.esito)}">
-      <div class="t"><span>${esc(NOME_TIPO[s.tipo] || s.tipo)} · cartella ${esc(s.cartella_id)}${s.riga ? ' · riga ' + esc(s.riga) : ''}${s.famiglia ? ' · ' + esc(s.famiglia) : ''}</span><span class="pill">${esc(ESITI[s.esito] || s.esito)}</span></div>
+      <div class="t"><span>${esc(NOME_TIPO[s.tipo] || s.tipo)} · cartella ${esc(s.cartella_id)}${s.riga ? ' · riga ' + esc(s.riga) : ''}${chi(s) ? ' · ' + esc(chi(s)) : ''}</span><span class="pill">${esc(ESITI[s.esito] || s.esito)}</span></div>
       <small>${ora(s.at)}${s.numero_decisivo ? ` · completato con il ${esc(s.numero_decisivo)} (${esc(s.raggiunto_al)}° estratto)` : ''} · segnalato al ${esc(s.estratti_al_momento)}° estratto${s.premio ? ' · ' + esc(s.premio) : ''}</small>
-      ${s.esito === 'valida' ? `<div style="margin-top:6px"><button class="picc sec" data-annvin="${s.id}">Annulla vincita</button></div>` : ''}
+      ${s.esito === 'valida' ? `<div class="riga" style="margin-top:6px;gap:6px">${s.nome ? '' : '<span class="pill" style="background:var(--oro);color:#2a1a1e">Vincitore non registrato</span>'}<button class="picc sec" data-dati="${s.cartella_id}">${s.nome ? 'Correggi dati' : 'Inserisci dati'}</button><button class="picc sec" data-annvin="${s.id}">Annulla vincita</button></div>` : ''}
       ${['pari_merito', 'esaurito'].includes(s.esito) ? `<div style="margin-top:6px"><button class="picc verde" data-pari="${s.id}">Conferma come pari merito</button></div>` : ''}
     </div>`).join('') : '<p class="muto">Ancora nessuna segnalazione.</p>';
+    const vinti = stato.premi.filter(p => p.stato === 'assegnato'), rg = stato.registrati;
+    $('conteggi').textContent = `Premi vinti: Luino ${vinti.filter(p => p.provenienza === 'Luino').length} · Gorgonzola ${vinti.filter(p => p.provenienza === 'Gorgonzola').length}` +
+      ` — Cartelle registrate: ${rg.totale} (Luino ${rg.Luino}, Gorgonzola ${rg.Gorgonzola})`;
     $('statoPremi').innerHTML = stato.premi.map(p => `<div class="premio">
-      <span><b>${esc(NOME_TIPO[p.tipo])}</b> ${esc(p.descrizione)}${p.cartella ? ` → cartella <b>${esc(p.cartella)}</b>${p.famiglia ? ' (' + esc(p.famiglia) + ')' : ''}` : ''}</span>
+      <span><b>${esc(NOME_TIPO[p.tipo])}</b> ${esc(p.descrizione)}${p.cartella ? ` → cartella <b>${esc(p.cartella)}</b>${chi(p) ? ' · ' + esc(chi(p)) : ''}` : ''}</span>
       <span><span class="pill ${p.stato}">${{ in_palio: 'In palio', assegnato: 'Vinto', chiuso: 'Chiuso' }[p.stato]}</span>
       ${p.stato === 'in_palio' ? `<button class="picc sec" data-chiudi="${p.id}">Chiudi</button>` : p.stato === 'chiuso' ? `<button class="picc sec" data-riapri="${p.id}">Riapri</button>` : ''}</span>
     </div>`).join('') || '<p class="muto">Nessun premio impostato.</p>';
@@ -447,6 +462,39 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   $('fotoAuto').addEventListener('change', async () => {
     try { await a('admin_foto_auto', { p_auto: $('fotoAuto').checked }); toast($('fotoAuto').checked ? 'Approvazione automatica attiva' : 'Approvazione automatica disattivata'); }
     catch (e) { toast(e.message, 'err'); }
+  });
+
+  // ---------- dati vincitore e elenco premi ----------
+  let datiCart = null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-dati]'); if (!b) return;
+    datiCart = +b.dataset.dati;
+    const s = stato.segnalazioni.find(x => x.cartella_id === datiCart) || {};
+    $('dDatiCart').textContent = 'Cartella ' + datiCart + (s.famiglia ? ' · ' + s.famiglia : '');
+    $('dNome').value = s.nome || ''; $('dCogn').value = s.cognome || ''; $('dProv').value = s.provenienza || '';
+    $('dDati').showModal();
+  });
+  $('dAnn').addEventListener('click', () => $('dDati').close());
+  $('fDati').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await a('admin_registra', { p_id: datiCart, p_nome: $('dNome').value, p_cognome: $('dCogn').value, p_provenienza: $('dProv').value || null }); $('dDati').close(); toast('Dati salvati'); aggiorna(); }
+    catch (err) { toast(err.message, 'err'); }
+  });
+  $('bElenco').addEventListener('click', async () => {
+    await aggiorna();
+    const pr = stato.premi, vinti = pr.filter(p => p.stato === 'assegnato');
+    const conta = v => vinti.filter(p => p.provenienza === v).length;
+    const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('stampa').innerHTML = `<div class="elenco">
+      <h1>${esc(stato.impostazioni.titolo)} — elenco premi</h1>
+      <p>${esc(oggi)} · Premi assegnati: ${vinti.length} su ${pr.length} · Luino ${conta('Luino')} · Gorgonzola ${conta('Gorgonzola')}${vinti.length - conta('Luino') - conta('Gorgonzola') ? ' · senza provenienza ' + (vinti.length - conta('Luino') - conta('Gorgonzola')) : ''}</p>
+      <table><thead><tr><th>Premio</th><th>Descrizione</th><th>Cartella</th><th>Vincitore</th><th>Provenienza</th><th>Ora</th><th>Consegnato</th></tr></thead><tbody>
+      ${pr.map(p => `<tr><td>${esc(NOME_TIPO[p.tipo])}</td><td>${esc(p.descrizione)}</td>
+        <td>${p.cartella ? esc(p.cartella) : ''}</td>
+        <td>${p.stato === 'assegnato' ? esc([p.nome, p.cognome].filter(Boolean).join(' ') || (p.famiglia ? p.famiglia + ' (non registrato)' : 'non registrato')) : (p.stato === 'chiuso' ? 'non assegnato (chiuso)' : 'non assegnato')}</td>
+        <td>${esc(p.provenienza || '')}</td><td>${p.vinto_at ? new Date(p.vinto_at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''}</td><td class="spunta"></td></tr>`).join('')}
+      </tbody></table></div>`;
+    setTimeout(() => window.print(), 300);
   });
 
   // ---------- impostazioni ----------

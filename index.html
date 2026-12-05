@@ -30,6 +30,28 @@
 
 <main class="band"><div class="wrap">
 
+  <section class="box" aria-labelledby="hChi" id="boxChi">
+    <h2 id="hChi">Chi gioca? Registratevi prima di iniziare</h2>
+    <p class="muto">Scrivete chi gioca con questa cartella: se vincete, il vostro nome comparirà nella classifica dei premi.</p>
+    <form id="fChi" autocomplete="on">
+      <div class="riga">
+        <div><label for="rNum">Numero cartella</label><input id="rNum" inputmode="numeric" pattern="[0-9]*" required autocomplete="off"></div>
+        <div><label for="rCod">Codice</label><input id="rCod" autocapitalize="characters" maxlength="8" required autocomplete="off" style="text-transform:uppercase;letter-spacing:.1em"></div>
+      </div>
+      <div class="riga">
+        <div><label for="rNome">Nome</label><input id="rNome" autocomplete="given-name" required maxlength="40"></div>
+        <div><label for="rCogn">Cognome</label><input id="rCogn" autocomplete="family-name" required maxlength="40"></div>
+      </div>
+      <label id="lProv">Provenienza</label>
+      <div class="tipi" role="group" aria-labelledby="lProv" id="rProv">
+        <button type="button" aria-pressed="false" data-p="Luino">Luino</button>
+        <button type="button" aria-pressed="false" data-p="Gorgonzola">Gorgonzola</button>
+      </div>
+      <div style="margin-top:16px"><button type="submit" id="bChi">Registra</button></div>
+    </form>
+    <div id="esitoChi" aria-live="polite"></div>
+  </section>
+
   <section class="box" aria-labelledby="hSeg">
     <h2 id="hSeg">Hai vinto? Segnalalo qui</h2>
     <p class="muto">Scrivi il numero della cartella e il codice stampato accanto, poi scegli il premio. Il controllo è automatico: vince chi segnala per primo.</p>
@@ -113,6 +135,7 @@
     try {
       const r = await rpc('segnala', { p_id: num, p_codice: cod, p_tipo: tipo });
       mostraEsito(r);
+      if (r.esito === 'valida' && r.registrato === false) { $('rNum').value = num; $('rCod').value = cod; $('boxChi').style.outline = '3px solid var(--oro)'; }
       return r;
     } catch (e) { mostraEsito({ esito: 'errore', msg: e.message }); }
     finally { $('bSeg').disabled = false; }
@@ -135,6 +158,38 @@
     if (!tipoSel) { toast('Scegli quale premio hai fatto', 'err'); return; }
     if (await chiedi(`${NOME_TIPO[tipoSel]} con la cartella ${num}?`, 'Confermi la segnalazione? Una segnalazione sbagliata non fa perdere nulla, ma fai attenzione.'))
       segnala(num, cod, tipoSel);
+  });
+
+  // ===== chi gioca =====
+  const LSG = 'tombola_giocatore_v1';
+  let gioc = {};
+  try { gioc = JSON.parse(localStorage.getItem(LSG) || '{}'); } catch {}
+  let provSel = gioc.provenienza || '';
+  const segnaProv = () => { for (const x of $('rProv').children) x.setAttribute('aria-pressed', x.dataset.p === provSel); };
+  $('rNome').value = gioc.nome || ''; $('rCogn').value = gioc.cognome || ''; segnaProv();
+  if (m) { $('rNum').value = m[1]; $('rCod').value = m[2].toUpperCase(); }
+  else if (mie[0]) { $('rNum').value = mie[0].id; $('rCod').value = mie[0].codice; }
+  $('rProv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { provSel = b.dataset.p; segnaProv(); } });
+  async function registra(id, codice) {
+    return rpc('registra_giocatore', { p_id: id, p_codice: codice, p_nome: gioc.nome, p_cognome: gioc.cognome, p_provenienza: gioc.provenienza });
+  }
+  $('fChi').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!provSel) { toast('Scegliete la provenienza: Luino o Gorgonzola', 'err'); return; }
+    gioc = { nome: $('rNome').value.trim(), cognome: $('rCogn').value.trim(), provenienza: provSel };
+    $('bChi').disabled = true;
+    try {
+      const num = parseInt($('rNum').value, 10), cod = $('rCod').value.trim().toUpperCase();
+      const r = await registra(num, cod);
+      if (r.ok) {
+        try { localStorage.setItem(LSG, JSON.stringify(gioc)); } catch {}
+        // registra anche le altre cartelle salvate su questo telefono
+        let altre = 0;
+        for (const c of mie) if (c.id !== num) { try { if ((await registra(c.id, c.codice)).ok) altre++; } catch {} }
+        $('esitoChi').innerHTML = `<div class="esito valida">${esc(r.msg)}${altre ? ` Registrate anche le altre ${altre} cartelle salvate su questo telefono.` : ''}</div>`;
+      } else $('esitoChi').innerHTML = `<div class="esito errore">${esc(r.msg)}</div>`;
+    } catch (err) { $('esitoChi').innerHTML = `<div class="esito errore">${esc(err.message)}</div>`; }
+    $('bChi').disabled = false;
   });
 
   // ===== foto delle famiglie =====
@@ -201,6 +256,7 @@
       const r = await rpc('vedi_cartella', { p_id: num, p_codice: cod });
       if (!r.ok) { toast(r.msg, 'err'); return; }
       mie.push({ id: r.id, codice: r.codice, numeri: r.numeri, famiglia: r.famiglia, segnati: [] });
+      if (!r.nome && gioc.nome && gioc.provenienza) { try { await registra(r.id, r.codice); } catch {} }
       salva(); disegnaMie(); $('aNum').value = $('aCod').value = '';
       toast('Cartella ' + r.id + ' aggiunta');
     } catch (err) { toast(err.message, 'err'); }
