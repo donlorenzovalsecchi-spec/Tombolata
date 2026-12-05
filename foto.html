@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto dalle famiglie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Scorrimento foto per la diretta: pensato per 1920×1080 (sorgente browser di OBS), scala con la finestra. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+.sc{display:grid;grid-template-columns:minmax(0,1fr) 27vw;gap:3vw;height:100%;padding:3vw}
+.palco{position:relative;display:grid;place-items:center;min-height:0}
+.polaroid{position:absolute;background:#fffdf8;padding:1.2vw 1.2vw 0;box-shadow:0 1.6vw 3.6vw #0009;opacity:0;transition:opacity 1.2s ease,transform 1.2s ease;max-width:100%;max-height:100%;display:flex;flex-direction:column}
+.polaroid.vis{opacity:1}
+.polaroid img{display:block;max-width:calc(62vw - 2.4vw);max-height:calc(100vh - 6vw - 8vw);object-fit:contain;background:#eee}
+.polaroid p{margin:0;color:#2a1a1e;font-weight:700;font-size:2.6vw;text-align:center;padding:1.3vw 1vw 1.5vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nuova{position:absolute;top:-1.4vw;right:-1.4vw;background:#f2b705;color:#2a1a1e;font-weight:700;font-size:1.4vw;padding:.5vw 1.2vw;border-radius:99px;transform:rotate(6deg)}
+@media (prefers-reduced-motion:reduce){.polaroid{transition:none}}
+.lato{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
+h1{margin:0;font-size:3.4vw;line-height:1.05}
+.invito{background:#b0122c;border-radius:1.2vw;padding:1.4vw 1.6vw;font-size:1.5vw;line-height:1.35}
+.invito b{display:block;font-size:1.7vw;color:#ffe9a8;word-break:break-all;margin-top:.4vw}
+.cont{font-size:1.4vw;opacity:.8}
+.miniature{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8vw;flex:1;min-height:0;align-content:start}
+.miniature img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.6vw;opacity:.85;border:.25vw solid transparent}
+.miniature img.att{opacity:1;border-color:#f2b705}
+.vuoto{text-align:center;font-size:2.4vw;opacity:.85;line-height:1.3}
+.err{position:fixed;bottom:1vw;left:1vw;font-size:1vw;opacity:.7}
+</style>
+</head>
+<body>
+<div class="sc">
+  <div class="palco" id="palco"><div class="vuoto" id="vuoto">Aspettiamo le vostre foto!<br>Mandatele dal sito della tombolata.</div></div>
+  <div class="lato">
+    <h1>Le foto<br>da casa</h1>
+    <div class="invito">Mandaci la tua foto dal sito della tombolata:<b id="sito"></b></div>
+    <div class="cont" id="cont"></div>
+    <div class="miniature" id="mini"></div>
+  </div>
+</div>
+<div class="err" id="err"></div>
+<script src="comune.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const DURATA = 8000;                  // ms per foto
+  $('sito').textContent = new URL('./', location.href).href.replace(/^https?:\/\//, '');
+  let elenco = [], visti = new Set(), coda = [], indice = -1, corrente = null, primoGiro = true;
+
+  async function aggiorna() {
+    try {
+      const l = await rpc('foto_pubbliche');
+      $('err').textContent = '';
+      const ids = new Set(l.map(f => f.id));
+      for (const f of l) if (!elenco.some(x => x.id === f.id)) { elenco.push(f); if (!primoGiro) coda.push(f.id); }
+      elenco = elenco.filter(f => ids.has(f.id));          // foto tolte dalla regia
+      coda = coda.filter(id => ids.has(id));
+      primoGiro = false;
+      $('cont').textContent = elenco.length ? `${elenco.length} ${elenco.length === 1 ? 'foto arrivata' : 'foto arrivate'}` : '';
+      $('vuoto').hidden = elenco.length > 0;
+      if (!corrente && elenco.length) prossima();
+    } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
+  }
+
+  function carica(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; }); }
+
+  async function prossima() {
+    if (!elenco.length) { if (corrente) corrente.remove(); corrente = null; return; }
+    let f;
+    if (coda.length) f = elenco.find(x => x.id === coda.shift());          // le nuove passano davanti
+    if (!f) { indice = (indice + 1) % elenco.length; f = elenco[indice]; }
+    try { await carica(urlFoto(f.path)); } catch { setTimeout(prossima, 1000); return; }
+    const nuova = !visti.has(f.id); visti.add(f.id);
+    const el = document.createElement('div');
+    el.className = 'polaroid';
+    const ang = ((f.id * 37) % 7) - 3;
+    el.style.transform = `rotate(${ang}deg) scale(.96)`;
+    el.innerHTML = `<img src="${esc(urlFoto(f.path))}" alt="">${nuova && elenco.length > 1 ? '<span class="nuova">Appena arrivata</span>' : ''}<p></p>`;
+    el.querySelector('p').textContent = f.famiglia;
+    $('palco').appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('vis'); el.style.transform = `rotate(${ang}deg) scale(1)`; }));
+    const vecchia = corrente; corrente = el;
+    if (vecchia) { vecchia.classList.remove('vis'); setTimeout(() => vecchia.remove(), 1400); }
+    // miniature: le ultime 9 arrivate
+    $('mini').innerHTML = elenco.slice(-9).reverse().map(x => `<img src="${esc(urlFoto(x.path))}" alt="" class="${x.id === f.id ? 'att' : ''}" loading="lazy">`).join('');
+    setTimeout(prossima, DURATA);
+  }
+
+  aggiorna(); setInterval(aggiorna, 6000);
+}
+</script>
+</body>
+</html>

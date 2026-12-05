@@ -14,6 +14,11 @@ nav.tab{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
 nav.tab button{background:#fff2;color:#fff}
 nav.tab button[aria-current=true]{background:#fff;color:var(--rosso)}
 .vista[hidden]{display:none}
+.gfoto{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.gfoto figure{margin:0;background:var(--bg);border:1px solid var(--linea);border-radius:12px;overflow:hidden}
+.gfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#0001}
+.gfoto figcaption{padding:8px 10px;font-size:14px}
+.gfoto .riga{gap:6px;padding:0 10px 10px}
 .regia{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
 @media(max-width:900px){.regia{grid-template-columns:minmax(0,1fr)}}
 .ultimo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
@@ -64,6 +69,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       <button data-v="regia" aria-current="true">Estrazione</button>
       <button data-v="premi">Premi</button>
       <button data-v="cartelle">Cartelle</button>
+      <button data-v="foto">Foto</button>
       <button data-v="imp">Impostazioni</button>
     </nav>
   </div>
@@ -157,11 +163,24 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     </div>
   </section>
 
+  <!-- FOTO -->
+  <section class="vista" id="v-foto" hidden>
+    <div class="box">
+      <h2>Foto dalle famiglie</h2>
+      <p class="muto">Le famiglie inviano le foto dalla loro pagina. Vanno in onda nella pagina <a id="lnkFoto" href="foto.html">foto.html</a> (sorgente browser in OBS) solo dopo la tua approvazione, a meno che tu non attivi l'approvazione automatica.</p>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="fotoAuto" style="width:22px;min-height:22px"> Approva automaticamente tutte le foto (sconsigliato: vanno in onda senza controllo)</label>
+      <h3 style="margin-top:20px">Da controllare <span class="pill" id="nAtt">0</span></h3>
+      <div class="gfoto" id="fAtt"></div>
+      <h3 style="margin-top:24px">In onda <span class="pill" id="nOk">0</span></h3>
+      <div class="gfoto" id="fOk"></div>
+    </div>
+  </section>
+
   <!-- IMPOSTAZIONI -->
   <section class="vista" id="v-imp" hidden>
     <div class="box">
       <h2>Link da condividere</h2>
-      <p>Famiglie: <a id="lnkFam" href="index.html">index.html</a><br>Tabellone per la diretta (sorgente browser in OBS): <a id="lnkTab" href="tabellone.html">tabellone.html</a></p>
+      <p>Famiglie: <a id="lnkFam" href="index.html">index.html</a><br>Tabellone per la diretta (sorgente browser in OBS): <a id="lnkTab" href="tabellone.html">tabellone.html</a><br>Foto dalle famiglie per la diretta (sorgente browser in OBS): <a id="lnkFoto2" href="foto.html">foto.html</a></p>
     </div>
     <div class="box">
       <h2>Azzera la partita</h2>
@@ -205,11 +224,13 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     for (const s of document.querySelectorAll('.vista')) s.hidden = s.id !== 'v-' + v;
     for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.v === v);
     if (v === 'cartelle') infoCartelle();
+    if (v === 'foto') aggiornaFoto();
   }
   $('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) mostraVista(b.dataset.v); });
 
   async function aggiorna() {
     if (document.hidden) return;
+    if (!$('v-foto').hidden) aggiornaFoto();
     try { stato = await a('admin_stato'); disegna(); } catch (e) { $('sottot').textContent = 'Problema di connessione: ' + e.message; }
   }
 
@@ -396,6 +417,36 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       link.href = URL.createObjectURL(blob); link.download = `cartelle_${$('pDa').value}-${$('pA').value}.csv`;
       document.body.appendChild(link); link.click(); link.remove();
     } catch (e) { toast(e.message, 'err'); }
+  });
+
+  // ---------- foto ----------
+  for (const id of ['lnkFoto', 'lnkFoto2']) { $(id).href = new URL('foto.html', location.href).href; $(id).textContent = $(id).href; }
+  let fotoOcc = false;
+  async function aggiornaFoto() {
+    if (fotoOcc) return; fotoOcc = true;
+    try {
+      const r = await a('admin_foto');
+      $('fotoAuto').checked = r.auto;
+      const fig = (f, bott) => `<figure><a href="${esc(urlFoto(f.path))}" target="_blank" rel="noopener"><img src="${esc(urlFoto(f.path))}" alt="Foto di ${esc(f.famiglia)}" loading="lazy"></a>
+        <figcaption><b>${esc(f.famiglia)}</b><br><span class="muto">cartella ${esc(f.cartella)} · ${new Date(f.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</span></figcaption>
+        <div class="riga">${bott}</div></figure>`;
+      const att = r.foto.filter(f => f.stato === 'in_attesa'), ok = r.foto.filter(f => f.stato === 'approvata');
+      $('nAtt').textContent = att.length; $('nOk').textContent = ok.length;
+      $('fAtt').innerHTML = att.map(f => fig(f, `<button class="picc verde" data-fok="${f.id}">Approva</button><button class="picc sec" data-fno="${f.id}">Scarta</button>`)).join('') || '<p class="muto">Nessuna foto da controllare.</p>';
+      $('fOk').innerHTML = ok.map(f => fig(f, `<button class="picc sec" data-fno="${f.id}">Togli dalla diretta</button>`)).join('') || '<p class="muto">Nessuna foto in onda.</p>';
+    } catch (e) { toast(e.message, 'err'); }
+    fotoOcc = false;
+  }
+  $('v-foto').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const id = b.dataset.fok || b.dataset.fno; if (!id) return;
+    b.disabled = true;
+    try { await a('admin_foto_stato', { p_foto: +id, p_stato: b.dataset.fok ? 'approvata' : 'scartata' }); } catch (err) { toast(err.message, 'err'); }
+    aggiornaFoto();
+  });
+  $('fotoAuto').addEventListener('change', async () => {
+    try { await a('admin_foto_auto', { p_auto: $('fotoAuto').checked }); toast($('fotoAuto').checked ? 'Approvazione automatica attiva' : 'Approvazione automatica disattivata'); }
+    catch (e) { toast(e.message, 'err'); }
   });
 
   // ---------- impostazioni ----------

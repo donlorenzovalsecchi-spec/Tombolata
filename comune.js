@@ -65,3 +65,31 @@ function toast(msg, tipo = '') {
   t.textContent = msg; t.className = 'mostra ' + tipo;
   clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 4500);
 }
+
+// ===== foto delle famiglie =====
+const urlFoto = path => `${SB_URL}/storage/v1/object/public/foto/${path}`;
+
+// Ridimensiona la foto (lato lungo max 1600 px) e la converte in JPEG
+async function preparaFoto(file, lato = 1600) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Formato della foto non supportato')); i.src = URL.createObjectURL(file); });
+  }
+  const s = Math.min(1, lato / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error('Impossibile preparare la foto')), 'image/jpeg', .85));
+}
+
+async function caricaFoto(blob) {
+  const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[^a-zA-Z0-9]/g, '');
+  const path = `in/${id}.jpg`;
+  let r;
+  try {
+    r = await fetch(`${SB_URL}/storage/v1/object/foto/${path}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'image/jpeg' }, body: blob });
+  } catch { throw new Error('Connessione assente: riprova'); }
+  if (!r.ok) throw new Error('Invio della foto non riuscito (' + r.status + ')');
+  return path;
+}

@@ -45,6 +45,23 @@
     <div id="esito" aria-live="polite"></div>
   </section>
 
+  <section class="box" aria-labelledby="hFoto">
+    <h2 id="hFoto">Mandateci una foto!</h2>
+    <p class="muto">Fatevi vedere mentre giocate: le foto compaiono in diretta. Servono numero e codice di una vostra cartella.</p>
+    <form id="fFoto" autocomplete="off">
+      <div class="riga">
+        <div><label for="fNum">Numero cartella</label><input id="fNum" inputmode="numeric" pattern="[0-9]*" required></div>
+        <div><label for="fCod">Codice</label><input id="fCod" autocapitalize="characters" maxlength="8" required style="text-transform:uppercase;letter-spacing:.1em"></div>
+      </div>
+      <label for="fFam">Nome della famiglia</label><input id="fFam" maxlength="60" required placeholder="Es. Famiglia Rossi">
+      <label for="fFile">Foto</label><input id="fFile" type="file" accept="image/*" required>
+      <img id="fAnte" alt="Anteprima della foto" hidden style="display:block;max-width:100%;max-height:260px;border-radius:12px;margin-top:10px">
+      <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"><input type="checkbox" id="fOk" required style="width:22px;min-height:22px;flex:none;margin-top:2px"> Acconsento che la foto venga mostrata durante la diretta della tombolata. Le persone ritratte (o i genitori, per i minori) sono d'accordo.</label>
+      <div style="margin-top:16px"><button type="submit" id="bFoto" class="verde">Invia la foto</button></div>
+    </form>
+    <div id="esitoFoto" aria-live="polite"></div>
+  </section>
+
   <section aria-labelledby="hMie">
     <h2 id="hMie">Gioca con le cartelle sul telefono</h2>
     <p class="muto">Se preferisci, aggiungi qui le tue cartelle: i numeri estratti si segnano da soli e ti avvisiamo quando fai un premio. Le cartelle restano salvate su questo telefono.</p>
@@ -118,6 +135,28 @@
     if (!tipoSel) { toast('Scegli quale premio hai fatto', 'err'); return; }
     if (await chiedi(`${NOME_TIPO[tipoSel]} con la cartella ${num}?`, 'Confermi la segnalazione? Una segnalazione sbagliata non fa perdere nulla, ma fai attenzione.'))
       segnala(num, cod, tipoSel);
+  });
+
+  // ===== foto delle famiglie =====
+  if (m) { $('fNum').value = m[1]; $('fCod').value = m[2].toUpperCase(); }
+  if (mie[0]) { $('fNum').value ||= mie[0].id; $('fCod').value ||= mie[0].codice; if (mie[0].famiglia) $('fFam').value = mie[0].famiglia; }
+  $('fFile').addEventListener('change', () => {
+    const f = $('fFile').files[0]; const im = $('fAnte');
+    if (f) { im.src = URL.createObjectURL(f); im.hidden = false; } else im.hidden = true;
+  });
+  $('fFoto').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = $('fFile').files[0]; if (!f) return;
+    const b = $('bFoto'); b.disabled = true; b.textContent = 'Invio in corso…';
+    const mostra = (cls, msg) => $('esitoFoto').innerHTML = `<div class="esito ${cls}">${esc(msg)}</div>`;
+    try {
+      const blob = await preparaFoto(f);
+      const path = await caricaFoto(blob);
+      const r = await rpc('invia_foto', { p_id: parseInt($('fNum').value, 10), p_codice: $('fCod').value.trim().toUpperCase(), p_famiglia: $('fFam').value, p_path: path });
+      if (r.ok) { mostra('valida', r.msg); $('fFile').value = ''; $('fAnte').hidden = true; }
+      else mostra('errore', r.msg);
+    } catch (err) { mostra('errore', err.message); }
+    b.disabled = false; b.textContent = 'Invia la foto';
   });
 
   // ===== cartelle sul telefono =====
