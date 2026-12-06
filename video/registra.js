@@ -8,9 +8,9 @@ const anteprima = process.argv[2] === 'anteprima' ? process.argv.slice(3).map(Nu
 const CART = { ok: true, id: 27, codice: 'K4F7P', famiglia: 'Famiglia Bianchi', numeri: [3,0,24,0,45,0,62,0,88, 0,15,0,37,0,59,0,74,90, 7,0,28,0,46,0,67,79,0] };
 let mock = { esito: 'valida', estratti: [12, 45, 3] };
 const MSG = {
-  valida: { esito: 'valida', msg: 'Complimenti! Terno valido sulla riga 1: premio assegnato alla cartella 27.', premio: 'Primo terno' },
-  non_valida: { esito: 'non_valida', msg: 'Controlla bene: con i numeri estratti finora questa cartella non ha terno.' },
-  esaurito: { esito: 'esaurito', msg: 'Il terno è valido, ma i premi di questo tipo sono già tutti assegnati o chiusi.' }
+  valida: { esito: 'valida', msg: 'Complimenti! Terno valido sulla riga 1: il premio è della cartella 27.', premio: 'Primo terno' },
+  non_valida: { esito: 'non_valida', msg: 'Controlla bene: con i numeri estratti finora la cartella 27 non ha terno.' },
+  esaurito: { esito: 'esaurito', msg: 'Il terno è valido, ma i premi di questo tipo sono già stati assegnati.' }
 };
 (async () => {
   const b = await chromium.launch();
@@ -21,8 +21,8 @@ const MSG = {
     if (fn === 'numeri_estratti') body = { numeri: mock.estratti || [12, 45, 3], titolo: 'Tombolata di Natale' };
     else if (fn === 'vedi_cartella') body = CART;
     else if (fn === 'segnala') body = MSG[mock.esito];
-    else if (fn === 'registra_giocatore') body = { ok: true, msg: 'Cartella 27 registrata a nome di Maria Bianchi (Luino).' };
-    else if (fn === 'invia_foto') body = { ok: true, msg: 'Grazie! La foto comparirà in diretta dopo un rapido controllo degli organizzatori.' };
+    else if (fn === 'registra_giocatore') body = { ok: true, msg: 'Fatto' };
+    else if (fn === 'invia_foto') body = { ok: true, msg: 'Grazie! La foto comparirà in diretta dopo un rapido controllo.' };
     await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   await ctx.route('**/storage/v1/object/foto/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"foto/in/demo.jpg"}' }));
