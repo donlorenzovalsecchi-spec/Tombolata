@@ -2,7 +2,7 @@
 const SB_URL = 'https://nxbcvvgsbvddbnfkayoj.supabase.co';
 const SB_KEY = 'sb_publishable_XpEAYJbEIdde3wmd6G057Q_AshEJUsT';
 
-const TIPI = ['ambo', 'terno', 'quaterno', 'cinquina', 'tombola'];
+const TIPI = ['terno', 'quaterno', 'cinquina', 'tombola'];
 const NOME_TIPO = { ambo: 'Ambo', terno: 'Terno', quaterno: 'Quaterno', cinquina: 'Cinquina', tombola: 'Tombola' };
 
 async function rpc(fn, args = {}) {
@@ -56,7 +56,7 @@ function risultato(numeri, set) {
     tot += k; maxRiga = Math.max(maxRiga, k);
   }
   if (tot === 15) return 'tombola';
-  return ['', '', 'ambo', 'terno', 'quaterno', 'cinquina'][maxRiga] || '';
+  return ['', '', '', 'terno', 'quaterno', 'cinquina'][maxRiga] || '';
 }
 
 function toast(msg, tipo = '') {

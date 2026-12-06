@@ -8,14 +8,42 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="stile.css">
 <style>
+/* Pagina per le famiglie: pochi passi, pulsanti grandi, testo grande. */
+body{font-size:19px}
 .ultimi{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.ultimi span{background:#fff;color:var(--rosso);font-weight:700;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font-size:20px}
-.ultimi span:first-child{background:var(--oro);color:#2a1a1e;width:56px;height:56px;font-size:26px}
-.mia{margin-bottom:26px}
-.mia .azioni{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.avviso{background:var(--oro);color:#2a1a1e;border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:600}
+.ultimi span{background:#fff;color:var(--rosso);font-weight:700;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:21px}
+.ultimi span:first-child{background:var(--oro);color:#2a1a1e;width:60px;height:60px;font-size:28px}
+.box h2{font-size:26px}
+.passo{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--rosso);color:#fff;font-weight:700;margin-right:8px;font-size:18px;vertical-align:2px}
+label{font-size:18px;font-weight:600}
+input{font-size:22px;min-height:56px}
+input.num{font-size:30px;font-weight:700;text-align:center;max-width:220px;letter-spacing:.05em}
+button{min-height:56px;font-size:19px}
+.grande{width:100%;min-height:64px;font-size:22px}
+.tipi button{min-height:60px;font-size:20px}
+[hidden]{display:none!important}
+.premi-btn{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:8px}
+.premi-btn button{min-height:76px;font-size:26px;font-weight:700;letter-spacing:.04em;border-radius:16px;line-height:1.1;box-shadow:0 4px 0 var(--rosso2)}
+.premi-btn button small{display:block;font-size:14px;font-weight:500;letter-spacing:0;opacity:.9;margin-bottom:2px}
+.premi-btn button.tombola{background:var(--abete);box-shadow:0 4px 0 #08301f}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:44px;font-size:18px;padding:6px 16px;background:var(--bg);color:var(--ink);border:1.5px solid var(--linea)}
+.chips button[aria-pressed=true]{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.salvato{background:#e3f4ea;color:#0d4b2c;border-radius:14px;padding:14px 16px;font-weight:500}
+.salvato b{font-size:21px}
+.esito{font-size:20px}
+.esito b{font-size:22px}
+.scegli-foto{display:block;text-align:center;border:2px dashed var(--linea);border-radius:16px;padding:22px;font-weight:600;font-size:20px;cursor:pointer;margin-top:8px}
+.scegli-foto input{position:absolute;opacity:0;width:1px;height:1px}
+.scegli-foto:focus-within{outline:3px solid var(--oro);outline-offset:2px}
+#fAnte{display:block;max-width:100%;max-height:300px;border-radius:12px;margin:12px auto 0}
+dialog{max-width:min(94vw,480px);text-align:center}
+dialog h2{font-size:28px;white-space:pre-line}
+dialog p{font-size:19px}
+dialog .riga{flex-direction:column;align-items:stretch}
+dialog .riga>*{flex:none}
 .estratti-tutti{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:10px}
-.estratti-tutti span{text-align:center;padding:4px 0;border-radius:6px;font-size:14px;color:var(--muto);font-variant-numeric:tabular-nums}
+.estratti-tutti span{text-align:center;padding:5px 0;border-radius:6px;font-size:16px;color:var(--muto);font-variant-numeric:tabular-nums}
 .estratti-tutti span.si{background:var(--rosso);color:#fff;font-weight:700}
 </style>
 </head>
@@ -31,119 +59,72 @@
 <main class="band"><div class="wrap">
 
   <section class="box" aria-labelledby="hChi" id="boxChi">
-    <h2 id="hChi">Chi gioca? Registratevi prima di iniziare</h2>
-    <p class="muto">Scrivete chi gioca con questa cartella: se vincete, il vostro nome comparirà nella classifica dei premi.</p>
+    <h2 id="hChi"><span class="passo">1</span>Prima di iniziare: chi gioca?</h2>
+    <div id="chiFatto" hidden></div>
     <form id="fChi" autocomplete="on">
-      <div class="riga">
-        <div><label for="rNum">Numero cartella</label><input id="rNum" inputmode="numeric" pattern="[0-9]*" required autocomplete="off"></div>
-        <div><label for="rCod">Codice</label><input id="rCod" autocapitalize="characters" maxlength="8" required autocomplete="off" style="text-transform:uppercase;letter-spacing:.1em"></div>
-      </div>
-      <div class="riga">
-        <div><label for="rNome">Nome</label><input id="rNome" autocomplete="given-name" required maxlength="40"></div>
-        <div><label for="rCogn">Cognome</label><input id="rCogn" autocomplete="family-name" required maxlength="40"></div>
-      </div>
-      <label id="lProv">Provenienza</label>
+      <p class="muto" style="margin-top:0">Scrivete il numero della vostra cartella e il vostro nome: se vincete, lo leggeremo in diretta.</p>
+      <label for="rNum">Numero della cartella</label>
+      <input id="rNum" inputmode="numeric" required autocomplete="off" placeholder="Es. 27">
+      <p class="muto" style="margin:4px 0 0">Avete più cartelle? Scrivete tutti i numeri separati da uno spazio: 27 28 29</p>
+      <label for="rNome">Nome</label><input id="rNome" autocomplete="given-name" required maxlength="40">
+      <label for="rCogn">Cognome</label><input id="rCogn" autocomplete="family-name" required maxlength="40">
+      <label id="lProv">Da dove giocate?</label>
       <div class="tipi" role="group" aria-labelledby="lProv" id="rProv">
         <button type="button" aria-pressed="false" data-p="Luino">Luino</button>
         <button type="button" aria-pressed="false" data-p="Gorgonzola">Gorgonzola</button>
       </div>
-      <div style="margin-top:16px"><button type="submit" id="bChi">Registra</button></div>
+      <div style="margin-top:18px"><button type="submit" id="bChi" class="grande">Salva</button></div>
+      <div id="esitoChi" aria-live="polite"></div>
     </form>
-    <div id="esitoChi" aria-live="polite"></div>
   </section>
 
-  <section class="box" aria-labelledby="hSeg">
-    <h2 id="hSeg">Hai vinto? Segnalalo qui</h2>
-    <p class="muto">Scrivi il numero della cartella e il codice stampato accanto, poi scegli il premio. Il controllo è automatico: vince chi segnala per primo.</p>
-    <form id="fSeg" autocomplete="off">
-      <div class="riga">
-        <div><label for="sNum">Numero cartella</label><input id="sNum" inputmode="numeric" pattern="[0-9]*" required></div>
-        <div><label for="sCod">Codice</label><input id="sCod" autocapitalize="characters" maxlength="8" required style="text-transform:uppercase;letter-spacing:.1em"></div>
-      </div>
-      <label id="lTipo">Premio</label>
-      <div class="tipi" role="group" aria-labelledby="lTipo" id="sTipi"></div>
-      <div style="margin-top:16px"><button type="submit" id="bSeg">Segnala la vincita</button></div>
-    </form>
+  <section class="box" aria-labelledby="hSeg" id="boxSeg">
+    <h2 id="hSeg"><span class="passo">2</span>Hai fatto un premio?</h2>
+    <label for="sNum">Numero della cartella vincente</label>
+    <input id="sNum" class="num" inputmode="numeric" autocomplete="off" placeholder="N°">
+    <div class="chips" id="sChips"></div>
+    <label style="margin-top:18px">Tocca il premio che hai fatto</label>
+    <div class="premi-btn" id="sTipi"></div>
     <div id="esito" aria-live="polite"></div>
   </section>
 
   <section class="box" aria-labelledby="hFoto">
-    <h2 id="hFoto">Mandateci una foto!</h2>
-    <p class="muto">Fatevi vedere mentre giocate: le foto compaiono in diretta. Servono numero e codice di una vostra cartella.</p>
+    <h2 id="hFoto"><span class="passo">3</span>Mandateci una foto!</h2>
+    <p class="muto" style="margin-top:0">Fatevi vedere mentre giocate: le foto compaiono in diretta.</p>
     <form id="fFoto" autocomplete="off">
-      <div class="riga">
-        <div><label for="fNum">Numero cartella</label><input id="fNum" inputmode="numeric" pattern="[0-9]*" required></div>
-        <div><label for="fCod">Codice</label><input id="fCod" autocapitalize="characters" maxlength="8" required style="text-transform:uppercase;letter-spacing:.1em"></div>
-      </div>
-      <label for="fFam">Nome della famiglia</label><input id="fFam" maxlength="60" required placeholder="Es. Famiglia Rossi">
-      <label for="fFile">Foto</label><input id="fFile" type="file" accept="image/*" required>
-      <img id="fAnte" alt="Anteprima della foto" hidden style="max-width:100%;max-height:260px;border-radius:12px;margin-top:10px">
-      <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"><input type="checkbox" id="fOk" required style="width:22px;min-height:22px;flex:none;margin-top:2px"> Acconsento che la foto venga mostrata durante la diretta della tombolata. Le persone ritratte (o i genitori, per i minori) sono d'accordo.</label>
-      <div style="margin-top:16px"><button type="submit" id="bFoto" class="verde">Invia la foto</button></div>
+      <label for="fFam">Il vostro nome</label><input id="fFam" maxlength="60" required placeholder="Es. Famiglia Rossi">
+      <label class="scegli-foto" id="lFile">📷 Tocca qui per scegliere o scattare la foto<input id="fFile" type="file" accept="image/*"></label>
+      <img id="fAnte" alt="Anteprima della foto" hidden>
+      <div style="margin-top:16px"><button type="submit" id="bFoto" class="verde grande">Invia la foto</button></div>
+      <p class="muto" style="margin:10px 0 0">Inviando la foto acconsentite che venga mostrata durante la diretta. Le persone ritratte (o i genitori, per i minori) devono essere d'accordo.</p>
     </form>
     <div id="esitoFoto" aria-live="polite"></div>
   </section>
 
-  <section aria-labelledby="hMie">
-    <h2 id="hMie">Gioca con le cartelle sul telefono</h2>
-    <p class="muto">Se preferisci, aggiungi qui le tue cartelle: i numeri estratti si segnano da soli e ti avvisiamo quando fai un premio. Le cartelle restano salvate su questo telefono.</p>
-    <div id="mie"></div>
-    <div class="box">
-      <form id="fAgg" class="riga" autocomplete="off">
-        <div><label for="aNum">Numero cartella</label><input id="aNum" inputmode="numeric" pattern="[0-9]*" required></div>
-        <div><label for="aCod">Codice</label><input id="aCod" autocapitalize="characters" maxlength="8" required style="text-transform:uppercase;letter-spacing:.1em"></div>
-        <button type="submit" class="verde">Aggiungi cartella</button>
-      </form>
-      <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px"><input type="checkbox" id="auto" style="width:22px;min-height:22px" checked> Segna in automatico i numeri estratti</label>
-    </div>
-    <details class="box"><summary style="cursor:pointer;font-weight:600">Tutti i numeri estratti</summary><div class="estratti-tutti" id="tutti"></div></details>
-  </section>
+  <details class="box"><summary style="cursor:pointer;font-weight:600">Tutti i numeri estratti</summary><div class="estratti-tutti" id="tutti"></div></details>
 
 </div></main>
 
-<dialog id="dlg"><h2 id="dTit"></h2><p id="dTxt"></p><div class="riga" style="justify-content:end"><button class="sec" id="dNo">Annulla</button><button id="dSi">Sì, segnala</button></div></dialog>
+<dialog id="dlg"><h2 id="dTit"></h2><p id="dTxt"></p><div class="riga"><button id="dSi" class="grande">Sì, invia</button><button class="sec grande" id="dNo">No, torna indietro</button></div></dialog>
 
 <script src="comune.js"></script>
 <script>
 {
-  const LS = 'tombola_mie_v1';
-  let estratti = [], setE = new Set(), tipoSel = '';
-  let mie = [];
-  try { mie = JSON.parse(localStorage.getItem(LS) || '[]'); } catch {}
-  const salva = () => { try { localStorage.setItem(LS, JSON.stringify(mie)); } catch {} };
   const $ = id => document.getElementById(id);
+  const LSG = 'tombola_giocatore_v2';
+  let gioc = {};
+  try { gioc = JSON.parse(localStorage.getItem(LSG) || '{}'); } catch {}
+  gioc.cartelle = Array.isArray(gioc.cartelle) ? gioc.cartelle : [];
+  const salvaGioc = () => { try { localStorage.setItem(LSG, JSON.stringify(gioc)); } catch {} };
+  const numeri = s => [...new Set((String(s).match(/\d+/g) || []).map(Number).filter(n => n > 0))];
 
-  // pulsanti premio
-  $('sTipi').innerHTML = TIPI.map(t => `<button type="button" aria-pressed="false" data-t="${t}">${NOME_TIPO[t]}</button>`).join('');
-  $('sTipi').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    tipoSel = b.dataset.t;
-    for (const x of $('sTipi').children) x.setAttribute('aria-pressed', x === b);
-  });
+  // link con il numero: index.html#c27
+  const m = location.hash.match(/^#c(\d+)/);
+  const daLink = m ? +m[1] : null;
 
-  // link personale: index.html#c27-K4F7P
-  const m = location.hash.match(/^#c(\d+)-([A-Za-z0-9]+)$/);
-  if (m) { $('sNum').value = m[1]; $('sCod').value = m[2].toUpperCase(); $('aNum').value = m[1]; $('aCod').value = m[2].toUpperCase(); }
-
-  function mostraEsito(r) {
-    $('esito').innerHTML = `<div class="esito ${esc(r.esito)}">${esc(r.msg)}${r.premio ? `<br>Premio: <b>${esc(r.premio)}</b>` : ''}</div>`;
-    $('esito').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-
-  async function segnala(num, cod, tipo) {
-    $('bSeg').disabled = true;
-    try {
-      const r = await rpc('segnala', { p_id: num, p_codice: cod, p_tipo: tipo });
-      mostraEsito(r);
-      if (r.esito === 'valida' && r.registrato === false) { $('rNum').value = num; $('rCod').value = cod; $('boxChi').style.outline = '3px solid var(--oro)'; }
-      return r;
-    } catch (e) { mostraEsito({ esito: 'errore', msg: e.message }); }
-    finally { $('bSeg').disabled = false; }
-  }
-
-  function chiedi(titolo, testo) {
+  function chiedi(titolo, testo, si = 'Sì, invia') {
     return new Promise(res => {
-      $('dTit').textContent = titolo; $('dTxt').textContent = testo;
+      $('dTit').textContent = titolo; $('dTxt').textContent = testo; $('dSi').textContent = si;
       const d = $('dlg');
       const fine = v => { d.close(); $('dSi').onclick = $('dNo').onclick = null; res(v); };
       $('dSi').onclick = () => fine(true); $('dNo').onclick = () => fine(false);
@@ -151,132 +132,119 @@
     });
   }
 
-  $('fSeg').addEventListener('submit', async e => {
-    e.preventDefault();
-    const num = parseInt($('sNum').value, 10), cod = $('sCod').value.trim().toUpperCase();
-    if (!num || !cod) return;
-    if (!tipoSel) { toast('Scegli quale premio hai fatto', 'err'); return; }
-    if (await chiedi(`${NOME_TIPO[tipoSel]} con la cartella ${num}?`, 'Confermi la segnalazione? Una segnalazione sbagliata non fa perdere nulla, ma fai attenzione.'))
-      segnala(num, cod, tipoSel);
-  });
-
-  // ===== chi gioca =====
-  const LSG = 'tombola_giocatore_v1';
-  let gioc = {};
-  try { gioc = JSON.parse(localStorage.getItem(LSG) || '{}'); } catch {}
+  // ===== 1. chi gioca =====
   let provSel = gioc.provenienza || '';
   const segnaProv = () => { for (const x of $('rProv').children) x.setAttribute('aria-pressed', x.dataset.p === provSel); };
-  $('rNome').value = gioc.nome || ''; $('rCogn').value = gioc.cognome || ''; segnaProv();
-  if (m) { $('rNum').value = m[1]; $('rCod').value = m[2].toUpperCase(); }
-  else if (mie[0]) { $('rNum').value = mie[0].id; $('rCod').value = mie[0].codice; }
-  $('rProv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { provSel = b.dataset.p; segnaProv(); } });
-  async function registra(id, codice) {
-    return rpc('registra_giocatore', { p_id: id, p_codice: codice, p_nome: gioc.nome, p_cognome: gioc.cognome, p_provenienza: gioc.provenienza });
+  function mostraChi() {
+    const fatto = gioc.nome && gioc.cartelle.length;
+    $('chiFatto').hidden = !fatto; $('fChi').hidden = !!fatto;
+    if (fatto) $('chiFatto').innerHTML = `<div class="salvato">Giocate come <b>${esc(gioc.nome)} ${esc(gioc.cognome)}</b> (${esc(gioc.provenienza)})<br>
+      ${gioc.cartelle.length === 1 ? 'Cartella' : 'Cartelle'} n° <b>${gioc.cartelle.join(', ')}</b></div>
+      <button type="button" class="sec" id="bModChi" style="margin-top:12px">Cambia o aggiungi una cartella</button>`;
+    $('rNum').value = [...new Set([...gioc.cartelle, ...(daLink ? [daLink] : [])])].join(' ');
+    $('rNome').value = gioc.nome || ''; $('rCogn').value = gioc.cognome || ''; segnaProv();
+    disegnaChips();
   }
+  $('chiFatto').addEventListener('click', e => { if (e.target.id === 'bModChi') { $('chiFatto').hidden = true; $('fChi').hidden = false; $('esitoChi').innerHTML = ''; $('rNum').focus(); } });
+  $('rProv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { provSel = b.dataset.p; segnaProv(); } });
   $('fChi').addEventListener('submit', async e => {
     e.preventDefault();
-    if (!provSel) { toast('Scegliete la provenienza: Luino o Gorgonzola', 'err'); return; }
-    gioc = { nome: $('rNome').value.trim(), cognome: $('rCogn').value.trim(), provenienza: provSel };
-    $('bChi').disabled = true;
-    try {
-      const num = parseInt($('rNum').value, 10), cod = $('rCod').value.trim().toUpperCase();
-      const r = await registra(num, cod);
-      if (r.ok) {
-        try { localStorage.setItem(LSG, JSON.stringify(gioc)); } catch {}
-        // registra anche le altre cartelle salvate su questo telefono
-        let altre = 0;
-        for (const c of mie) if (c.id !== num) { try { if ((await registra(c.id, c.codice)).ok) altre++; } catch {} }
-        $('esitoChi').innerHTML = `<div class="esito valida">${esc(r.msg)}${altre ? ` Registrate anche le altre ${altre} cartelle salvate su questo telefono.` : ''}</div>`;
-      } else $('esitoChi').innerHTML = `<div class="esito errore">${esc(r.msg)}</div>`;
-    } catch (err) { $('esitoChi').innerHTML = `<div class="esito errore">${esc(err.message)}</div>`; }
-    $('bChi').disabled = false;
+    const lista = numeri($('rNum').value);
+    if (!lista.length) { toast('Scrivete il numero della cartella', 'err'); return; }
+    if (!provSel) { toast('Toccate Luino o Gorgonzola', 'err'); return; }
+    const nome = $('rNome').value.trim(), cognome = $('rCogn').value.trim();
+    $('bChi').disabled = true; $('bChi').textContent = 'Salvo…';
+    const ok = [], err = [];
+    for (const id of lista) {
+      try {
+        const r = await rpc('registra_giocatore', { p_id: id, p_nome: nome, p_cognome: cognome, p_provenienza: provSel });
+        (r.ok ? ok : err).push(r.ok ? id : r.msg);
+      } catch (x) { err.push(x.message); }
+    }
+    $('bChi').disabled = false; $('bChi').textContent = 'Salva';
+    if (ok.length) {
+      const cap = t => t.toLowerCase().replace(/(^|[\s'-])\S/g, c => c.toUpperCase());
+      gioc = { ...gioc, nome: cap(nome), cognome: cap(cognome), provenienza: provSel, cartelle: ok };
+      salvaGioc();
+      if (!$('fFam').value) $('fFam').value = `${gioc.nome} ${gioc.cognome}`;
+      if (!$('sNum').value) $('sNum').value = ok[0];
+    }
+    if (err.length) $('esitoChi').innerHTML = `<div class="esito errore">${err.map(esc).join('<br>')}</div>`;
+    else { mostraChi(); toast('Fatto! Buon divertimento'); }
   });
 
-  // ===== foto delle famiglie =====
-  if (m) { $('fNum').value = m[1]; $('fCod').value = m[2].toUpperCase(); }
-  if (mie[0]) { $('fNum').value ||= mie[0].id; $('fCod').value ||= mie[0].codice; if (mie[0].famiglia) $('fFam').value = mie[0].famiglia; }
+  // ===== 2. segnala la vincita =====
+  function disegnaChips() {
+    const v = parseInt($('sNum').value, 10);
+    $('sChips').innerHTML = gioc.cartelle.length > 1
+      ? gioc.cartelle.map(n => `<button type="button" aria-pressed="${n === v}" data-n="${n}">N° ${n}</button>`).join('') : '';
+  }
+  $('sChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('sNum').value = b.dataset.n; disegnaChips(); } });
+  $('sNum').addEventListener('input', disegnaChips);
+  $('sNum').value = daLink || gioc.cartelle[0] || '';
+
+  $('sTipi').innerHTML = TIPI.map(t => `<button type="button" class="${t}" data-t="${t}"><small>Ho fatto</small>${NOME_TIPO[t].toUpperCase()}</button>`).join('');
+  $('sTipi').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const tipo = b.dataset.t, num = parseInt($('sNum').value, 10);
+    if (!num) { toast('Prima scrivi il numero della cartella', 'err'); $('sNum').focus(); return; }
+    if (!await chiedi(`${NOME_TIPO[tipo].toUpperCase()}\ncon la cartella n° ${num}?`, 'Controlla il numero scritto sulla cartella. Se è giusto, tocca "Sì, invia".')) return;
+    for (const x of $('sTipi').children) x.disabled = true;
+    $('esito').innerHTML = '<div class="esito">Controllo in corso…</div>';
+    try {
+      const r = await rpc('segnala', { p_id: num, p_tipo: tipo });
+      $('esito').innerHTML = `<div class="esito ${esc(r.esito)}">${esc(r.msg)}${r.premio ? `<br>Premio: <b>${esc(r.premio)}</b>` : ''}</div>`;
+      if (r.esito === 'valida' && r.registrato === false) {
+        $('chiFatto').hidden = true; $('fChi').hidden = false;
+        if (!numeri($('rNum').value).includes(num)) $('rNum').value = ($('rNum').value + ' ' + num).trim();
+        $('boxChi').style.outline = '4px solid var(--oro)';
+      }
+    } catch (x) { $('esito').innerHTML = `<div class="esito errore">${esc(x.message)}</div>`; }
+    for (const x of $('sTipi').children) x.disabled = false;
+    $('esito').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  // ===== 3. foto =====
+  if (gioc.nome) $('fFam').value = gioc.fotoNome || `${gioc.nome} ${gioc.cognome}`;
   $('fFile').addEventListener('change', () => {
-    const f = $('fFile').files[0]; const im = $('fAnte');
-    if (f) { im.src = URL.createObjectURL(f); im.hidden = false; } else im.hidden = true;
+    const f = $('fFile').files[0], im = $('fAnte');
+    if (f) { im.src = URL.createObjectURL(f); im.hidden = false; $('lFile').firstChild.textContent = '📷 Cambia foto'; }
+    else im.hidden = true;
   });
   $('fFoto').addEventListener('submit', async e => {
     e.preventDefault();
-    const f = $('fFile').files[0]; if (!f) return;
+    const f = $('fFile').files[0];
+    if (!f) { toast('Scegliete prima la foto', 'err'); return; }
     const b = $('bFoto'); b.disabled = true; b.textContent = 'Invio in corso…';
     const mostra = (cls, msg) => $('esitoFoto').innerHTML = `<div class="esito ${cls}">${esc(msg)}</div>`;
     try {
-      const blob = await preparaFoto(f);
-      const path = await caricaFoto(blob);
-      const r = await rpc('invia_foto', { p_id: parseInt($('fNum').value, 10), p_codice: $('fCod').value.trim().toUpperCase(), p_famiglia: $('fFam').value, p_path: path });
-      if (r.ok) { mostra('valida', r.msg); $('fFile').value = ''; $('fAnte').hidden = true; }
-      else mostra('errore', r.msg);
-    } catch (err) { mostra('errore', err.message); }
+      const path = await caricaFoto(await preparaFoto(f));
+      const r = await rpc('invia_foto', { p_famiglia: $('fFam').value, p_path: path });
+      if (r.ok) {
+        mostra('valida', r.msg); $('fFile').value = ''; $('fAnte').hidden = true;
+        $('lFile').firstChild.textContent = '📷 Tocca qui per scegliere o scattare la foto';
+        gioc.fotoNome = $('fFam').value.trim(); salvaGioc();
+      } else mostra('errore', r.msg);
+    } catch (x) { mostra('errore', x.message); }
     b.disabled = false; b.textContent = 'Invia la foto';
   });
 
-  // ===== cartelle sul telefono =====
-  function disegnaMie() {
-    const auto = $('auto').checked;
-    $('mie').innerHTML = mie.map((c, i) => {
-      const seg = new Set(auto ? c.numeri.filter(n => n && setE.has(n)) : (c.segnati || []));
-      const ris = risultato(c.numeri, seg);
-      const premio = ris ? `<div class="avviso">Hai fatto ${NOME_TIPO[ris].toLowerCase()}! Premi il pulsante per segnalarlo.</div>` : '';
-      return `<div class="mia interattiva" data-i="${i}">
-        ${cartellaHTML(c, { estratti: setE, segnati: seg, evidenzia: !auto, codice: true, piede: c.famiglia ? esc(c.famiglia) : '' })}
-        ${premio}
-        <div class="azioni">${TIPI.map(t => `<button class="picc ${t === ris ? '' : 'sec'}" data-seg="${t}">${NOME_TIPO[t]}</button>`).join('')}
-          <button class="picc sec" data-rim>Rimuovi</button></div>
-      </div>`;
-    }).join('');
-  }
+  mostraChi();
 
-  $('mie').addEventListener('click', async e => {
-    const box = e.target.closest('.mia'); if (!box) return;
-    const c = mie[+box.dataset.i];
-    const cella = e.target.closest('.cl[data-n]');
-    if (cella && !$('auto').checked) {
-      const n = +cella.dataset.n; c.segnati = c.segnati || [];
-      c.segnati = c.segnati.includes(n) ? c.segnati.filter(x => x !== n) : [...c.segnati, n];
-      salva(); disegnaMie(); return;
-    }
-    const b = e.target.closest('button'); if (!b) return;
-    if ('rim' in b.dataset) {
-      if (await chiedi('Rimuovere la cartella?', `La cartella ${c.id} sparirà da questo telefono (potrai riaggiungerla).`)) { mie.splice(+box.dataset.i, 1); salva(); disegnaMie(); }
-      return;
-    }
-    if (b.dataset.seg && await chiedi(`${NOME_TIPO[b.dataset.seg]} con la cartella ${c.id}?`, 'Confermi la segnalazione?'))
-      segnala(c.id, c.codice, b.dataset.seg);
-  });
-
-  $('fAgg').addEventListener('submit', async e => {
-    e.preventDefault();
-    const num = parseInt($('aNum').value, 10), cod = $('aCod').value.trim().toUpperCase();
-    if (mie.some(c => c.id === num)) { toast('Questa cartella è già nell\'elenco'); return; }
-    try {
-      const r = await rpc('vedi_cartella', { p_id: num, p_codice: cod });
-      if (!r.ok) { toast(r.msg, 'err'); return; }
-      mie.push({ id: r.id, codice: r.codice, numeri: r.numeri, famiglia: r.famiglia, segnati: [] });
-      if (!r.nome && gioc.nome && gioc.provenienza) { try { await registra(r.id, r.codice); } catch {} }
-      salva(); disegnaMie(); $('aNum').value = $('aCod').value = '';
-      toast('Cartella ' + r.id + ' aggiunta');
-    } catch (err) { toast(err.message, 'err'); }
-  });
-  $('auto').addEventListener('change', disegnaMie);
-
-  // ===== numeri estratti: aggiornamento periodico leggero =====
+  // ===== numeri estratti =====
+  let n0 = -1;
   async function aggiorna() {
     try {
       const r = await rpc('numeri_estratti');
       if (r.titolo) { $('titolo').textContent = r.titolo; document.title = r.titolo; }
-      const cambiato = r.numeri.length !== estratti.length;
-      estratti = r.numeri; setE = new Set(estratti);
-      $('infoEstr').textContent = estratti.length ? `Numeri estratti: ${estratti.length} su 90` : 'L\'estrazione non è ancora iniziata';
-      $('ultimi').innerHTML = estratti.slice(-6).reverse().map(n => `<span>${n}</span>`).join('');
-      $('tutti').innerHTML = Array.from({ length: 90 }, (_, i) => `<span class="${setE.has(i + 1) ? 'si' : ''}">${i + 1}</span>`).join('');
-      if (cambiato) disegnaMie();
-    } catch (e) { $('infoEstr').textContent = 'Connessione assente, riprovo…'; }
+      const e = r.numeri, set = new Set(e);
+      $('infoEstr').textContent = e.length ? `Numeri estratti: ${e.length} su 90` : 'L\'estrazione non è ancora iniziata';
+      if (e.length === n0) return; n0 = e.length;
+      $('ultimi').innerHTML = e.slice(-6).reverse().map(n => `<span>${n}</span>`).join('');
+      $('tutti').innerHTML = Array.from({ length: 90 }, (_, i) => `<span class="${set.has(i + 1) ? 'si' : ''}">${i + 1}</span>`).join('');
+    } catch { $('infoEstr').textContent = 'Connessione assente, riprovo…'; }
   }
-  disegnaMie(); aggiorna();
+  aggiorna();
   setInterval(() => { if (!document.hidden) aggiorna(); }, 12000 + Math.random() * 6000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) aggiorna(); });
 }

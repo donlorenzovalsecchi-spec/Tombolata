@@ -142,7 +142,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
         <button id="bGenera">Genera</button>
       </div>
       <div class="prog" id="prog" hidden><div></div></div>
-      <p class="muto">Ogni cartella è casuale e diversa dalle altre (3 righe × 9 colonne, 5 numeri per riga, colonne per decine) e ha un codice segreto che serve per segnalare le vincite.</p>
+      <p class="muto">Ogni cartella è casuale e diversa dalle altre (3 righe × 9 colonne, 5 numeri per riga, colonne per decine) e ha un numero: per segnalare una vincita basta quel numero.</p>
     </div>
     <div class="box">
       <h2>Assegna a una famiglia</h2>
@@ -165,7 +165,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
         <button id="bStampa">Stampa / salva PDF</button>
         <button id="bCsv" class="verde">Scarica elenco (CSV)</button>
       </div>
-      <p class="muto">Nella finestra di stampa scegli "Salva come PDF". L'elenco CSV contiene numero, codice, famiglia e un link personale per ogni cartella, utile per mandarle su WhatsApp.</p>
+      <p class="muto">Nella finestra di stampa scegli "Salva come PDF". L'elenco CSV contiene numero, famiglia e un link alla pagina delle famiglie con il numero già scritto.</p>
       <div id="anteprima" style="display:grid;gap:12px;margin-top:12px"></div>
     </div>
   </section>
@@ -413,7 +413,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   $('bAnteprima').addEventListener('click', async () => {
     try {
       const l = (await prendi()).slice(0, 12);
-      $('anteprima').innerHTML = l.map(c => cartellaHTML(c, { codice: true, piede: piede(c) })).join('') || '<p class="muto">Nessuna cartella in questo intervallo.</p>';
+      $('anteprima').innerHTML = l.map(c => cartellaHTML(c, { piede: piede(c) })).join('') || '<p class="muto">Nessuna cartella in questo intervallo.</p>';
     } catch (e) { toast(e.message, 'err'); }
   });
   $('bStampa').addEventListener('click', async () => {
@@ -422,7 +422,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       if (!l.length) { toast('Nessuna cartella in questo intervallo', 'err'); return; }
       let h = '';
       for (let i = 0; i < l.length; i += per)
-        h += `<div class="pagina g${per}">${l.slice(i, i + per).map(c => cartellaHTML(c, { codice: true, piede: piede(c) })).join('')}</div>`;
+        h += `<div class="pagina g${per}">${l.slice(i, i + per).map(c => cartellaHTML(c, { piede: piede(c) })).join('')}</div>`;
       $('stampa').innerHTML = h;
       setTimeout(() => window.print(), 300);
     } catch (e) { toast(e.message, 'err'); }
@@ -431,7 +431,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     try {
       const l = await prendi(), base = urlFam();
       const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-      const righe = ['numero;codice;famiglia;link', ...l.map(c => [c.id, c.codice, q(c.famiglia), `${base}#c${c.id}-${c.codice}`].join(';'))];
+      const righe = ['numero;famiglia;link', ...l.map(c => [c.id, q(c.famiglia), `${base}#c${c.id}`].join(';'))];
       const blob = new Blob(['﻿' + righe.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob); link.download = `cartelle_${$('pDa').value}-${$('pA').value}.csv`;
@@ -448,7 +448,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       const r = await a('admin_foto');
       $('fotoAuto').checked = r.auto;
       const fig = (f, bott) => `<figure><a href="${esc(urlFoto(f.path))}" target="_blank" rel="noopener"><img src="${esc(urlFoto(f.path))}" alt="Foto di ${esc(f.famiglia)}" loading="lazy"></a>
-        <figcaption><b>${esc(f.famiglia)}</b><br><span class="muto">cartella ${esc(f.cartella)} · ${new Date(f.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</span></figcaption>
+        <figcaption><b>${esc(f.famiglia)}</b><br><span class="muto">${new Date(f.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</span></figcaption>
         <div class="riga">${bott}</div></figure>`;
       const att = r.foto.filter(f => f.stato === 'in_attesa'), ok = r.foto.filter(f => f.stato === 'approvata');
       $('nAtt').textContent = att.length; $('nOk').textContent = ok.length;
