@@ -14,6 +14,9 @@ body{font-size:19px}
 .ultimi span{background:#fff;color:var(--rosso);font-weight:700;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:21px}
 .ultimi span:first-child{background:var(--oro);color:#2a1a1e;width:60px;height:60px;font-size:28px}
 .box h2{font-size:26px}
+.diretta{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:#fff;color:var(--rosso);font-weight:700;font-size:21px;text-decoration:none;padding:14px 24px;border-radius:999px;min-height:56px}
+.diretta:focus-visible{outline:3px solid var(--oro);outline-offset:3px}
+.azioni-chi{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .passo{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--rosso);color:#fff;font-weight:700;margin-right:8px;font-size:18px;vertical-align:2px}
 label{font-size:18px;font-weight:600}
 input{font-size:22px;min-height:56px}
@@ -53,6 +56,7 @@ dialog .riga>*{flex:none}
     <h1 id="titolo">Tombolata di Natale</h1>
     <p id="infoEstr">Collegamento in corso…</p>
     <div class="ultimi" id="ultimi" aria-label="Ultimi numeri estratti"></div>
+    <a class="diretta" href="https://www.chiesadigorgonzola.it/streaming" target="_blank" rel="noopener">▶ Guarda la diretta</a>
   </div>
 </header>
 
@@ -140,12 +144,30 @@ dialog .riga>*{flex:none}
     $('chiFatto').hidden = !fatto; $('fChi').hidden = !!fatto;
     if (fatto) $('chiFatto').innerHTML = `<div class="salvato">Giocate come <b>${esc(gioc.nome)} ${esc(gioc.cognome)}</b> (${esc(gioc.provenienza)})<br>
       ${gioc.cartelle.length === 1 ? 'Cartella' : 'Cartelle'} n° <b>${gioc.cartelle.join(', ')}</b></div>
-      <button type="button" class="sec" id="bModChi" style="margin-top:12px">Cambia o aggiungi una cartella</button>`;
+      <div class="azioni-chi"><button type="button" class="sec" id="bModChi">Cambia o aggiungi una cartella</button>
+      <button type="button" class="sec" id="bCancChi">Cancella la registrazione</button></div>`;
     $('rNum').value = [...new Set([...gioc.cartelle, ...(daLink ? [daLink] : [])])].join(' ');
     $('rNome').value = gioc.nome || ''; $('rCogn').value = gioc.cognome || ''; segnaProv();
     disegnaChips();
   }
-  $('chiFatto').addEventListener('click', e => { if (e.target.id === 'bModChi') { $('chiFatto').hidden = true; $('fChi').hidden = false; $('esitoChi').innerHTML = ''; $('rNum').focus(); } });
+  $('chiFatto').addEventListener('click', async e => {
+    if (e.target.id === 'bModChi') { $('chiFatto').hidden = true; $('fChi').hidden = false; $('esitoChi').innerHTML = ''; $('rNum').focus(); }
+    if (e.target.id === 'bCancChi') {
+      const n = gioc.cartelle.length;
+      if (!await chiedi('Cancellare la registrazione?', `Il nome ${gioc.nome} ${gioc.cognome} verrà tolto ${n === 1 ? 'dalla cartella' : 'dalle cartelle'} n° ${gioc.cartelle.join(', ')}. Potrete registrarvi di nuovo quando volete.`, 'Sì, cancella')) return;
+      e.target.disabled = true;
+      const errori = [], rimaste = [];
+      for (const id of gioc.cartelle) {
+        try { const r = await rpc('cancella_registrazione', { p_id: id, p_nome: gioc.nome, p_cognome: gioc.cognome }); if (!r.ok) { errori.push(r.msg); rimaste.push(id); } }
+        catch (x) { errori.push(x.message); rimaste.push(id); }
+      }
+      e.target.disabled = false;
+      if (rimaste.length) { gioc.cartelle = rimaste; salvaGioc(); mostraChi(); toast(errori.join(' '), 'err'); return; }
+      gioc = { cartelle: [], fotoNome: gioc.fotoNome }; salvaGioc(); provSel = '';
+      $('sNum').value = ''; mostraChi();
+      $('esitoChi').innerHTML = '<div class="esito valida">Registrazione cancellata.</div>';
+    }
+  });
   $('rProv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { provSel = b.dataset.p; segnaProv(); } });
   $('fChi').addEventListener('submit', async e => {
     e.preventDefault();
