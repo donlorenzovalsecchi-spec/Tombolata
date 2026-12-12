@@ -113,7 +113,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
             <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;flex:0 0 auto"><input type="checkbox" id="soloUtili" checked style="width:20px;min-height:20px"> nascondi non valide</label></div>
           <div class="feed" id="feed" style="margin-top:10px"></div>
         </div>
-        <div class="box"><div class="riga" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Premi</h2><button class="picc" id="bElenco" style="flex:0 0 auto">Stampa elenco premi</button></div>
+        <div class="box"><div class="riga" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Premi</h2><span class="riga" style="flex:0 0 auto;gap:6px"><button class="picc verde" id="bExtra">+ Premio extra</button><button class="picc" id="bElenco">Stampa elenco premi</button></span></div>
           <p class="muto" id="conteggi" style="margin:8px 0"></p><div id="statoPremi"></div></div>
       </div>
     </div>
@@ -123,7 +123,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   <section class="vista" id="v-premi" hidden>
     <div class="box">
       <h2>Premi in palio</h2>
-      <p class="muto">Una riga per ogni premio. L'ordine dentro lo stesso tipo conta: il primo terno valido vince il primo premio "terno", e così via. I premi si possono modificare solo prima della prima estrazione.</p>
+      <p class="muto">Una riga per ogni premio. L'ordine dentro lo stesso tipo conta: il primo terno valido vince il primo premio "terno", e così via. I premi si possono modificare solo prima della prima estrazione; a partita iniziata usate "+ Premio extra" nella scheda Estrazione.</p>
       <label for="titoloSerata">Titolo della serata (compare sulle pagine)</label><input id="titoloSerata">
       <label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="chiusura" style="width:22px;min-height:22px"> Quando viene vinto un premio, chiudi automaticamente quelli inferiori non ancora vinti (es. dopo la cinquina non si accettano più terni)</label>
       <div class="scroll"><table style="margin-top:12px"><thead><tr><th>Tipo</th><th>Descrizione del premio</th><th></th></tr></thead><tbody id="tPremi"></tbody></table></div>
@@ -207,6 +207,10 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
 
 </div></main>
 <div id="stampa"></div>
+<dialog id="dExtra"><h2>Aggiungi un premio extra</h2><p class="muto">Si aggiunge subito, anche a partita in corso, in coda ai premi dello stesso tipo. Lo vince la prossima segnalazione valida di quel tipo.</p>
+  <form id="fExtra" method="dialog"><label for="xTipo">Tipo</label><select id="xTipo"></select>
+  <label for="xDescr">Descrizione del premio</label><input id="xDescr" maxlength="80" placeholder="Es. Panettone offerto dalla pasticceria">
+  <div class="riga" style="justify-content:end;margin-top:16px"><button type="button" class="sec" id="xAnn">Annulla</button><button type="submit" class="verde" id="xSalva">Aggiungi premio</button></div></form></dialog>
 <dialog id="dDati"><h2>Dati del vincitore</h2><p class="muto" id="dDatiCart"></p>
   <form id="fDati" method="dialog"><div class="riga"><div><label for="dNome">Nome</label><input id="dNome"></div><div><label for="dCogn">Cognome</label><input id="dCogn"></div></div>
   <label for="dProv">Provenienza</label><select id="dProv"><option value="">—</option><option>Luino</option><option>Gorgonzola</option></select>
@@ -312,6 +316,21 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       else return;
       aggiorna();
     } catch (err) { toast(err.message, 'err'); }
+  });
+
+  // ---------- premio extra a partita in corso ----------
+  $('xTipo').innerHTML = TIPI.map(t => `<option value="${t}">${NOME_TIPO[t]}</option>`).join('');
+  $('bExtra').addEventListener('click', () => { $('xDescr').value = ''; $('dExtra').showModal(); $('xDescr').focus(); });
+  $('xAnn').addEventListener('click', () => $('dExtra').close());
+  $('fExtra').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('xSalva').disabled = true;
+    try {
+      await a('admin_aggiungi_premio', { p_tipo: $('xTipo').value, p_descrizione: $('xDescr').value });
+      $('dExtra').close(); toast(`Premio extra aggiunto: ${NOME_TIPO[$('xTipo').value]}${$('xDescr').value.trim() ? ' · ' + $('xDescr').value.trim() : ''}`);
+      await aggiorna();
+    } catch (err) { toast(err.message, 'err'); }
+    $('xSalva').disabled = false;
   });
 
   // ---------- premi ----------
