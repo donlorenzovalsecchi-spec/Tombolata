@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conduttore · premi da annunciare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Pagina per il conduttore: a schermo intero mostra il prossimo premio da annunciare. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
+.sc{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;padding:2.2vw 3vw}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:2vw}
+.top h1{margin:0;font-size:clamp(18px,1.8vw,34px);font-weight:600;opacity:.8}
+.cont{background:#b0122c;border-radius:1.4vw;padding:.8vw 1.6vw;text-align:center;min-width:12vw;box-shadow:0 .6vw 1.6vw #0005}
+.cont b{display:block;font-size:clamp(40px,5.4vw,110px);line-height:1}
+.cont span{font-size:clamp(13px,1.1vw,22px);font-weight:500}
+.cont.zero{background:#ffffff1a}
+.cont.nuovo{animation:batti .8s ease 2}
+@keyframes batti{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.cont.nuovo{animation:none}}
+.centro{display:grid;place-items:center;text-align:center;min-height:0}
+.carta{width:min(100%,1500px)}
+.premio{display:inline-block;background:#f2b705;color:#2a1a1e;font-weight:700;font-size:clamp(28px,4vw,80px);padding:.6vw 2.4vw;border-radius:99px;letter-spacing:.03em}
+.descr{font-size:clamp(22px,2.6vw,54px);color:#ffe9a8;margin:1.4vw 0 0;font-weight:500}
+.chi{font-size:clamp(44px,7.4vw,150px);font-weight:700;line-height:1.02;margin:3vw 0 0;text-wrap:balance}
+.chi.anonimo{color:#ffffffb0}
+.prov{display:inline-block;margin-top:1.6vw;font-size:clamp(24px,3vw,62px);font-weight:700;padding:.4vw 2vw;border-radius:1vw;background:#fff;color:#b0122c}
+.prov.Gorgonzola{color:#0f4a35}
+.dett{font-size:clamp(18px,1.9vw,38px);margin-top:2vw;opacity:.85}
+.nota{font-size:clamp(16px,1.4vw,28px);margin-top:1vw;color:#ffe9a8}
+.vuoto{font-size:clamp(28px,3.4vw,70px);font-weight:600;opacity:.85;line-height:1.3}
+.vuoto small{display:block;font-size:.45em;font-weight:400;margin-top:1.5vw;opacity:.8}
+.ripasso{display:inline-block;background:#ffffff26;border-radius:99px;padding:.4vw 1.4vw;font-size:clamp(14px,1.2vw,24px);margin-bottom:1.6vw}
+.giu{display:flex;justify-content:space-between;align-items:center;gap:1.5vw}
+.giu .sx{display:flex;gap:1vw}
+.btn{background:#ffffff1f;color:#fff;font-weight:600;font-size:clamp(15px,1.3vw,26px);padding:1vw 1.8vw;border-radius:99px;min-height:48px}
+.ok{background:#f2b705;color:#2a1a1e;font-weight:700;font-size:clamp(20px,2vw,40px);padding:1.1vw 3vw;border-radius:99px;min-height:60px;box-shadow:0 .4vw 0 #b88400}
+.ok:disabled{opacity:.35;box-shadow:none;cursor:default}
+.tasti{font-size:clamp(12px,.9vw,18px);opacity:.6}
+.err{position:fixed;bottom:.6vw;left:50%;transform:translateX(-50%);font-size:14px;opacity:.75}
+</style>
+</head>
+<body>
+<div class="sc">
+  <div class="top">
+    <h1 id="titolo">Tombolata di Natale · premi da annunciare</h1>
+    <div class="cont zero" id="cont" aria-live="polite"><b id="nDa">0</b><span id="nDaTxt">premi da annunciare</span></div>
+  </div>
+  <div class="centro" id="centro"></div>
+  <div class="giu">
+    <div class="sx">
+      <button class="btn" id="bIndietro" title="Rivedi il premio annunciato prima (freccia sinistra)">◀ Rivedi precedente</button>
+      <button class="btn" id="bSchermo" title="Schermo intero (tasto F)">⛶ Schermo intero</button>
+    </div>
+    <span class="tasti">Spazio o → : annunciato · ← : rivedi · F : schermo intero</span>
+    <button class="ok" id="bOk">Annunciato ✓ · prossimo</button>
+  </div>
+</div>
+<div class="err" id="err"></div>
+<script src="comune.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const LS = 'tombola_annunciati_v1';
+  let annunciati = new Set();
+  try { annunciati = new Set(JSON.parse(localStorage.getItem(LS) || '[]')); } catch {}
+  const salva = () => { try { localStorage.setItem(LS, JSON.stringify([...annunciati])); } catch {} };
+
+  let vinti = [];          // premi assegnati, in ordine di vincita
+  let rivedi = null;       // seg del premio già annunciato che si sta rivedendo
+  let nPrima = 0;
+
+  const ora = t => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  function scheda(p, giaAnnunciato) {
+    const nome = p.nome ? esc(p.nome) : `Cartella N° ${esc(p.cartella)}`;
+    return `<div class="carta">
+      ${giaAnnunciato ? '<div class="ripasso">Già annunciato · lo stai rivedendo</div><br>' : ''}
+      <div class="premio">${esc((NOME_TIPO[p.tipo] || p.tipo).toUpperCase())}</div>
+      ${p.descrizione && p.descrizione.toLowerCase() !== (NOME_TIPO[p.tipo] || '').toLowerCase() ? `<p class="descr">${esc(p.descrizione)}</p>` : ''}
+      <div class="chi ${p.nome ? '' : 'anonimo'}">${nome}</div>
+      ${p.provenienza ? `<div class="prov ${esc(p.provenienza)}">${esc(p.provenienza)}</div>` : ''}
+      <div class="dett">${p.nome ? `Cartella N° ${esc(p.cartella)}` : ''}${p.riga ? `${p.nome ? ' · ' : ''}riga ${esc(p.riga)}` : ''} · vinto alle ${ora(p.vinto_at)}</div>
+      ${p.nome ? '' : '<div class="nota">Nome non registrato: invitate la cartella a registrarsi sul sito o a contattare gli organizzatori</div>'}
+    </div>`;
+  }
+
+  function disegna() {
+    const da = vinti.filter(p => !annunciati.has(p.seg));
+    $('nDa').textContent = da.length;
+    $('nDaTxt').textContent = da.length === 1 ? 'premio da annunciare' : 'premi da annunciare';
+    $('cont').classList.toggle('zero', !da.length);
+    if (da.length > nPrima) { $('cont').classList.remove('nuovo'); void $('cont').offsetWidth; $('cont').classList.add('nuovo'); }
+    nPrima = da.length;
+
+    const pRiv = rivedi != null ? vinti.find(p => p.seg === rivedi) : null;
+    if (pRiv) { $('centro').innerHTML = scheda(pRiv, true); $('bOk').textContent = da.length ? 'Torna ai premi da annunciare ▶' : 'Chiudi ▶'; $('bOk').disabled = false; }
+    else if (da.length) { rivedi = null; $('centro').innerHTML = scheda(da[0], false); $('bOk').textContent = 'Annunciato ✓ · prossimo'; $('bOk').disabled = false; }
+    else {
+      rivedi = null;
+      $('centro').innerHTML = `<div class="vuoto">Nessun premio da annunciare<small>${vinti.length ? `Premi già annunciati: ${vinti.length}. ` : ''}Appena qualcuno vince, il premio compare qui.</small></div>`;
+      $('bOk').textContent = 'Annunciato ✓ · prossimo'; $('bOk').disabled = true;
+    }
+    $('bIndietro').disabled = !vinti.some(p => annunciati.has(p.seg));
+    $('bIndietro').style.opacity = $('bIndietro').disabled ? .35 : 1;
+  }
+
+  function avanti() {
+    if (rivedi != null) { rivedi = null; disegna(); return; }
+    const p = vinti.find(x => !annunciati.has(x.seg));
+    if (!p) return;
+    annunciati.add(p.seg); salva(); disegna();
+  }
+  function indietro() {
+    const gia = vinti.filter(p => annunciati.has(p.seg));
+    if (!gia.length) return;
+    const i = rivedi != null ? gia.findIndex(p => p.seg === rivedi) : gia.length;
+    rivedi = gia[Math.max(0, i - 1)].seg; disegna();
+  }
+  function schermo() {
+    if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  $('bOk').addEventListener('click', avanti);
+  $('bIndietro').addEventListener('click', indietro);
+  $('bSchermo').addEventListener('click', schermo);
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); avanti(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); indietro(); }
+    else if (e.key === 'f' || e.key === 'F') schermo();
+  });
+
+  async function aggiorna() {
+    try {
+      const s = await rpc('stato_pubblico');
+      $('err').textContent = '';
+      $('titolo').textContent = `${s.titolo} · premi da annunciare`;
+      vinti = s.premi.filter(p => p.stato === 'assegnato' && p.seg).sort((a, b) => new Date(a.vinto_at) - new Date(b.vinto_at) || a.seg - b.seg);
+      // vincite annullate dalla regia: non contano più
+      const valide = new Set(vinti.map(p => p.seg));
+      if (rivedi != null && !valide.has(rivedi)) rivedi = null;
+      disegna();
+    } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
+  }
+  disegna(); aggiorna(); setInterval(aggiorna, 2000);
+}
+</script>
+</body>
+</html>

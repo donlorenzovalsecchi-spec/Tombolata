@@ -187,7 +187,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   <section class="vista" id="v-imp" hidden>
     <div class="box">
       <h2>Link da condividere</h2>
-      <p>Famiglie: <a id="lnkFam" href="index.html">index.html</a><br>Tabellone per la diretta (sorgente browser in OBS): <a id="lnkTab" href="tabellone.html">tabellone.html</a><br>Foto dalle famiglie per la diretta (sorgente browser in OBS): <a id="lnkFoto2" href="foto.html">foto.html</a></p>
+      <p>Famiglie: <a id="lnkFam" href="index.html">index.html</a><br>Tabellone per la diretta (sorgente browser in OBS): <a id="lnkTab" href="tabellone.html">tabellone.html</a><br>Foto dalle famiglie per la diretta (sorgente browser in OBS): <a id="lnkFoto2" href="foto.html">foto.html</a><br>Conduttore (premi da annunciare, a schermo intero): <a id="lnkCond" href="conduttore.html">conduttore.html</a></p>
     </div>
     <div class="box">
       <h2>Azzera la partita</h2>
@@ -423,6 +423,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   const urlBreve = () => urlFam().replace(/^https?:\/\//, '').replace(/index\.html$/, '');
   $('lnkFam').href = urlFam(); $('lnkFam').textContent = urlFam();
   $('lnkTab').href = new URL('tabellone.html', location.href).href; $('lnkTab').textContent = $('lnkTab').href;
+  $('lnkCond').href = new URL('conduttore.html', location.href).href; $('lnkCond').textContent = $('lnkCond').href;
 
   async function prendi() {
     const da = +$('pDa').value || 1, al = +$('pA').value || da;
