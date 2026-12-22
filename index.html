@@ -62,6 +62,20 @@ body{padding-bottom:96px}
 .barra div{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:0 auto}
 .barra button{pointer-events:auto;min-height:64px;padding:8px 10px;font-size:19px;line-height:1.15;font-weight:700;border-radius:20px;box-shadow:0 4px 14px #0005}
 #toast{bottom:96px}
+/* diretta nella pagina, con finestrella (PiP) */
+.diretta-box{padding:0;overflow:hidden;background:#000;border:0}
+.schermo{position:relative;aspect-ratio:16/9;background:#000}
+.schermo video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.avvia{position:absolute;inset:0;width:100%;height:100%;border-radius:0;background:#0009 center/cover;color:#fff;display:grid;place-items:center;align-content:center;gap:10px;font-size:21px;min-height:0}
+.avvia span{width:84px;height:84px;border-radius:50%;background:var(--rosso);display:grid;place-items:center;font-size:36px;padding-left:6px;box-shadow:0 4px 14px #0008}
+.comandi-diretta{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#22161a}
+.comandi-diretta button,.comandi-diretta a{flex:1 1 140px;min-height:52px;font-size:18px;border-radius:999px;background:#fff;color:#22161a;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:6px 14px}
+.comandi-diretta a{background:transparent;color:#fff;border:1.5px solid #fff6}
+.stato-diretta{color:#fff;padding:0 12px 10px;background:#22161a;margin:0;font-size:16px}
+/* mini lettore quando si scorre la pagina */
+.schermo.mini{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));width:min(56vw,320px);z-index:25;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px #000a}
+.chiudi-mini{display:none;position:absolute;top:4px;right:4px;z-index:2;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:#000b;color:#fff;font-size:18px}
+.schermo.mini .chiudi-mini{display:block}
 /* le mie segnalazioni */
 .mie{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
 .mie li{border-radius:12px;padding:10px 14px;background:var(--bg);border-left:6px solid #c9b3b8;font-size:17px}
@@ -77,13 +91,26 @@ body{padding-bottom:96px}
     <div class="riga-alto"><h1 id="titolo">Tombolata di Natale</h1><button type="button" class="btn-testo" id="bTesto" aria-pressed="false">A+ Testo grande</button></div>
     <p id="infoEstr">Collegamento in corso…</p>
     <div class="ultimi" id="ultimi" aria-label="Ultimi numeri estratti"></div>
-    <a class="diretta" href="https://www.verbumradio.com/video_live/gorgonzola/parrocchia_gorgonzola.html" target="_blank" rel="noopener">▶ Guarda la diretta</a>
+    <a class="diretta" href="#boxDiretta" id="vaiDiretta">▶ Guarda la diretta</a>
   </div>
 </header>
 
 <main class="band"><div class="wrap">
 
   <div class="avviso" id="avviso" role="status" hidden></div>
+
+  <section class="box diretta-box" id="boxDiretta" aria-label="La diretta">
+    <div class="segnaposto" id="segnaposto"><div class="schermo" id="schermo">
+      <video id="video" playsinline webkit-playsinline preload="none" aria-label="Diretta della tombolata"></video>
+      <button type="button" class="avvia" id="bAvvia"><span aria-hidden="true">▶</span>Guarda la diretta qui</button>
+      <button type="button" class="chiudi-mini" id="bChiudiMini" aria-label="Chiudi il riquadro piccolo">✕</button>
+    </div></div>
+    <div class="comandi-diretta">
+      <button type="button" id="bPip" hidden>⧉ Finestrella</button>
+      <a href="https://www.verbumradio.com/video_live/gorgonzola/parrocchia_gorgonzola.html" target="_blank" rel="noopener">↗ Apri a parte</a>
+    </div>
+    <p class="stato-diretta" id="statoDiretta" hidden></p>
+  </section>
 
   <section class="box" aria-labelledby="hChi" id="boxChi">
     <h2 id="hChi"><span class="passo">1</span>Prima di iniziare: chi gioca?</h2>
@@ -305,6 +332,67 @@ body{padding-bottom:96px}
     $('boxFoto').scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(() => ($('fFam').value ? $('fFile') : $('fFam')).focus({ preventScroll: true }), 500);
   });
+
+  // ===== diretta nella pagina =====
+  const FLUSSO = 'https://cdn40122180.blazingcdn.net/gorgonzola/gorgonzola/playlist.m3u8';
+  const video = $('video'), schermo = $('schermo');
+  let hls = null, avviata = false, miniChiuso = false;
+  const statoD = t => { $('statoDiretta').hidden = !t; $('statoDiretta').textContent = t || ''; };
+  const pipOk = () => (document.pictureInPictureEnabled && !video.disablePictureInPicture) || typeof video.webkitSetPresentationMode === 'function';
+  function carica() {
+    const nativo = !!video.canPlayType('application/vnd.apple.mpegurl');
+    // su iPhone e iPad il lettore del telefono è il migliore (anche per la finestrella)
+    if (nativo && /Apple/.test(navigator.vendor)) { video.src = FLUSSO; return Promise.resolve(); }
+    return new Promise((ok, ko) => {
+      const sc = document.createElement('script'); sc.src = 'hls.light.min.js';
+      sc.onload = () => {
+        if (!window.Hls || !Hls.isSupported()) {
+          if (nativo) { video.src = FLUSSO; ok(); return; }
+          ko(new Error('Questo browser non riesce a mostrare la diretta: usate \"Apri a parte\".')); return;
+        }
+        hls = new Hls({ liveSyncDurationCount: 3 });
+        hls.on(Hls.Events.ERROR, (_, d) => {
+          if (!d.fatal) return;
+          statoD('La diretta non risponde, riprovo tra qualche secondo…');
+          if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+          else setTimeout(() => { hls.loadSource(FLUSSO); hls.startLoad(); }, 5000);
+        });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => statoD(''));
+        hls.loadSource(FLUSSO); hls.attachMedia(video); ok();
+      };
+      sc.onerror = () => ko(new Error('Collegamento assente, riprovate.'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function avvia() {
+    $('bAvvia').hidden = true; video.controls = true;
+    try {
+      if (!avviata) { statoD('Collegamento alla diretta…'); await carica(); avviata = true; }
+      await video.play(); statoD('');
+    } catch (e) { statoD(e.message || 'Toccate ▶ sul video per farlo partire.'); }
+    $('bPip').hidden = !pipOk();
+  }
+  $('bAvvia').addEventListener('click', avvia);
+  $('vaiDiretta').addEventListener('click', e => { e.preventDefault(); $('boxDiretta').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (!avviata) avvia(); });
+  $('bPip').addEventListener('click', async () => {
+    try {
+      if (!avviata) await avvia();
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled) await video.requestPictureInPicture();
+      else video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+    } catch { toast('La finestrella non è disponibile su questo telefono', 'err'); }
+  });
+  video.addEventListener('enterpictureinpicture', () => { $('bPip').textContent = '⧉ Rimetti nella pagina'; schermo.classList.remove('mini'); });
+  video.addEventListener('leavepictureinpicture', () => { $('bPip').textContent = '⧉ Finestrella'; });
+  // se si scorre la pagina mentre il video va, resta piccolo in un angolo (quando non è già in finestrella)
+  $('segnaposto').style.aspectRatio = '16/9';
+  new IntersectionObserver(([x]) => {
+    const inPip = document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+    schermo.classList.toggle('mini', !x.isIntersecting && !video.paused && !inPip && !miniChiuso);
+    if (x.isIntersecting) miniChiuso = false;
+  }, { threshold: 0 }).observe($('segnaposto'));
+  $('bChiudiMini').addEventListener('click', () => { miniChiuso = true; schermo.classList.remove('mini'); });
+  video.addEventListener('pause', () => schermo.classList.remove('mini'));
 
   // ===== le mie segnalazioni =====
   const ESITO_FAM = {
