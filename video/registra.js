@@ -18,7 +18,10 @@ const MSG = {
   await ctx.route('**/rest/v1/rpc/**', async r => {
     const fn = r.request().url().split('/').pop();
     let body = {};
-    if (fn === 'numeri_estratti') body = { numeri: mock.estratti || [12, 45, 3], titolo: 'Tombolata di Natale' };
+    if (fn === 'numeri_estratti') body = { numeri: mock.estratti || [12, 45, 3], titolo: 'Tombolata di Natale', messaggio: null };
+    else if (fn === 'stato_pubblico') body = { titolo: 'Tombolata di Natale', messaggio: null, numeri: [45, 12, 3, 81, 62, 33, 15, 7, 50, 28], provenienze: { Luino: 3, Gorgonzola: 2 },
+      premi: [{ tipo: 'terno', descrizione: 'Primo terno', stato: 'assegnato', nome: 'Maria Bianchi', provenienza: 'Luino' }, { tipo: 'terno', descrizione: 'Secondo terno', stato: 'in_palio' }, { tipo: 'quaterno', descrizione: 'Quaterno', stato: 'in_palio' }, { tipo: 'cinquina', descrizione: 'Cinquina', stato: 'in_palio' }, { tipo: 'tombola', descrizione: 'Tombola', stato: 'in_palio' }] };
+    else if (fn === 'mie_segnalazioni') { const a = new Date().toISOString(); body = [{ cartella: 27, tipo: 'terno', at: a, esito: 'esaurito' }, { cartella: 27, tipo: 'terno', at: a, esito: 'non_valida' }, { cartella: 27, tipo: 'terno', at: a, esito: 'valida', premio: 'Primo terno' }]; }
     else if (fn === 'vedi_cartella') body = CART;
     else if (fn === 'segnala') body = MSG[mock.esito];
     else if (fn === 'registra_giocatore') body = { ok: true, msg: 'Fatto' };
@@ -26,10 +29,13 @@ const MSG = {
     await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   await ctx.route('**/storage/v1/object/foto/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"foto/in/demo.jpg"}' }));
+  // fotogramma della diretta: il tabellone, usato nella scena della diretta
+  const tp = await ctx.newPage(); await tp.goto('http://localhost:8766/sito/tabellone.html'); await tp.waitForTimeout(2500);
+  const POSTER = 'data:image/jpeg;base64,' + (await tp.screenshot({ type: 'jpeg', quality: 80 })).toString('base64'); await tp.close();
   const p = await ctx.newPage();
   p.on('pageerror', e => console.error('ERR', e.message));
   await p.exposeFunction('setMock', m => { mock = { ...mock, ...m }; });
-  await p.addInitScript(tl => { window.TIMELINE = tl; }, TL);
+  await p.addInitScript(([tl, po]) => { window.TIMELINE = tl; window.POSTER = po; }, [TL, POSTER]);
   await p.goto('http://localhost:8766/stage.html');
   await p.evaluate(() => document.fonts.ready);
   if (anteprima) {
