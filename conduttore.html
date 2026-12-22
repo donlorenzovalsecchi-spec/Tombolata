@@ -10,6 +10,12 @@
 /* Pagina per il conduttore: a schermo intero mostra il prossimo premio da annunciare. */
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+/* sfondo verde: nessun premio in attesa · sfondo rosso: ci sono premi da annunciare */
+body{transition:background-color .6s ease}
+body.attesa{background:#b0122c}
+body.attesa .cont{background:#fff;color:#b0122c}
+body.attesa .chi.anonimo{color:#ffffffd0}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
 button{font:inherit;cursor:pointer;border:0}
 button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
 .sc{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;padding:2.2vw 3vw}
@@ -93,6 +99,7 @@ button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
     $('nDa').textContent = da.length;
     $('nDaTxt').textContent = da.length === 1 ? 'premio da annunciare' : 'premi da annunciare';
     $('cont').classList.toggle('zero', !da.length);
+    document.body.classList.toggle('attesa', da.length > 0);
     if (da.length > nPrima) { $('cont').classList.remove('nuovo'); void $('cont').offsetWidth; $('cont').classList.add('nuovo'); }
     nPrima = da.length;
 
