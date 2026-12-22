@@ -26,6 +26,9 @@ nav.tab button[aria-current=true]{background:#fff;color:var(--rosso)}
 .tab90{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:16px}
 .tab90 button{min-height:40px;padding:0;border-radius:8px;background:var(--bg);color:var(--ink);border:1.5px solid var(--linea);font-variant-numeric:tabular-nums}
 .tab90 button.si{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.bottone-file{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:999px;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink);border:1.5px solid var(--linea);margin:0}
+.bottone-file input{position:absolute;opacity:0;width:1px;height:1px}
+.bottone-file:focus-within{outline:3px solid var(--oro);outline-offset:2px}
 .tab90 button.ult{background:var(--oro);color:#2a1a1e;border-color:var(--oro)}
 #dEstrai{text-align:center;max-width:min(94vw,420px)}
 #dEstrai .num{font-size:120px;font-weight:700;line-height:1;color:var(--rosso);margin:10px 0 18px;font-variant-numeric:tabular-nums}
@@ -142,6 +145,13 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       <label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="chiusura" style="width:22px;min-height:22px"> Quando viene vinto un premio, chiudi automaticamente quelli inferiori non ancora vinti (es. dopo la cinquina non si accettano più terni)</label>
       <div class="scroll"><table style="margin-top:12px"><thead><tr><th>Tipo</th><th>Descrizione del premio</th><th></th></tr></thead><tbody id="tPremi"></tbody></table></div>
       <div class="riga" style="margin-top:14px"><button class="sec" id="bAggPremio">Aggiungi premio</button><button id="bSalvaPremi">Salva premi</button></div>
+    </div>
+    <div class="box">
+      <h2>Esporta o importa l'elenco</h2>
+      <p class="muto" style="margin-top:0">Il file è un CSV che si apre e si modifica con Excel, LibreOffice o Fogli Google: due colonne, <b>Tipo</b> (terno, quaterno, cinquina, tombola) e <b>Descrizione</b>, un premio per riga, nell'ordine in cui vanno vinti. L'importazione riempie la tabella qui sopra: controllatela e premete "Salva premi".</p>
+      <div class="riga"><button class="sec" id="bEspPremi">Esporta elenco (CSV)</button>
+        <label class="bottone-file sec" id="lImpPremi" style="flex:0 0 auto">Importa elenco…<input type="file" id="fImpPremi" accept=".csv,.txt,text/csv,text/plain"></label></div>
+      <div id="esitoImp" aria-live="polite"></div>
     </div>
   </section>
 
@@ -391,6 +401,61 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     lista.sort((x, y) => TIPI.indexOf(x.tipo) - TIPI.indexOf(y.tipo) || x.posizione - y.posizione);
     try { await a('admin_salva_premi', { p_premi: lista, p_titolo: $('titoloSerata').value, p_chiusura: $('chiusura').checked }); toast('Premi salvati'); await aggiorna(); caricaPremiEditor(); }
     catch (e) { toast(e.message, 'err'); }
+  });
+
+  // ---------- esporta / importa l'elenco dei premi (CSV) ----------
+  const righeTabella = () => [...$('tPremi').rows].map(tr => ({ tipo: tr.querySelector('select').value, descrizione: tr.querySelector('input').value.trim() }));
+  $('bEspPremi').addEventListener('click', () => {
+    const righe = righeTabella();
+    if (!righe.length) { toast('La tabella dei premi è vuota', 'err'); return; }
+    const cella = v => /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    const csv = '\ufeff' + ['Tipo;Descrizione', ...righe.map(r => cella(NOME_TIPO[r.tipo]) + ';' + cella(r.descrizione))].join('\r\n') + '\r\n';
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const l = document.createElement('a'); l.href = url; l.download = 'premi_tombolata.csv'; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast(`Esportati ${righe.length} premi`);
+  });
+  function leggiCSV(testo) {
+    testo = testo.replace(/^\ufeff/, '');
+    const prima = testo.split(/\r?\n/)[0];
+    const sep = [';', '\t', ','].map(x => [x, prima.split(x).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const righe = []; let riga = [], campo = '', virg = false;
+    for (let i = 0; i < testo.length; i++) {
+      const c = testo[i];
+      if (virg) { if (c === '"') { if (testo[i + 1] === '"') { campo += '"'; i++; } else virg = false; } else campo += c; }
+      else if (c === '"') virg = true;
+      else if (c === sep) { riga.push(campo); campo = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && testo[i + 1] === '\n') i++; riga.push(campo); righe.push(riga); riga = []; campo = ''; }
+      else campo += c;
+    }
+    if (campo || riga.length) { riga.push(campo); righe.push(riga); }
+    return righe.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
+  }
+  const TIPO_DA = t => {
+    const x = t.toLowerCase().replace(/[^a-z]/g, '');
+    if (/^tern/.test(x)) return 'terno'; if (/^quatern/.test(x)) return 'quaterno';
+    if (/^cinquin/.test(x)) return 'cinquina'; if (/^tombol/.test(x)) return 'tombola';   // anche "tombolino"
+    return null;
+  };
+  $('fImpPremi').addEventListener('change', async () => {
+    const f = $('fImpPremi').files[0]; $('fImpPremi').value = ''; if (!f) return;
+    const mostra = (cls, html) => $('esitoImp').innerHTML = `<div class="esito ${cls}">${html}</div>`;
+    let righe;
+    try { righe = leggiCSV(await f.text()); } catch { mostra('errore', 'Non riesco a leggere il file.'); return; }
+    let salto = 0;
+    if (righe.length && !TIPO_DA(righe[0][0] || '') && /tipo/i.test(righe[0][0] || '')) { righe.shift(); salto = 1; }   // intestazione
+    const premi = [], errori = [];
+    righe.forEach((r, i) => {
+      const tipo = TIPO_DA(r[0] || '');
+      if (!tipo) errori.push(`riga ${i + 1 + salto}: tipo "${esc(r[0] || '')}" non riconosciuto`);
+      else premi.push({ tipo, descrizione: r.slice(1).filter(Boolean).join(', ') });
+    });
+    if (!premi.length) { mostra('errore', 'Nessun premio trovato nel file. ' + errori.slice(0, 5).join('; ')); return; }
+    if ($('tPremi').rows.length && !confirm(`Sostituire i ${$('tPremi').rows.length} premi della tabella con i ${premi.length} del file?`)) return;
+    $('tPremi').innerHTML = premi.map(rigaPremio).join('');
+    mostra(errori.length ? 'esaurito' : 'valida', `Caricati ${premi.length} premi da "${esc(f.name)}". Controllate la tabella e premete <b>Salva premi</b>.` +
+      (errori.length ? `<br>Righe saltate: ${errori.slice(0, 8).join('; ')}${errori.length > 8 ? '…' : ''}` : ''));
+    $('tPremi').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   // ---------- cartelle ----------
