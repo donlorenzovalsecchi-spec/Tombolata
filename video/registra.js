@@ -45,7 +45,7 @@ const MSG = {
   const N = Math.ceil(TL.durata * FPS);
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-i', S + '/voce.wav', '-i', S + '/musica.wav',
-    '-filter_complex', '[1:a]aresample=44100,volume=1.5[v];[2:a]volume=0.6[m];[v][m]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-16:TP=-1.5[a]',
+    '-filter_complex', '[1:a]aresample=44100,volume=1.85[v];[2:a]volume=0.6[m];[v][m]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-16:TP=-1.5[a]',
     '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(FPS),
     '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', S + '/tombolata_tutorial.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < N; i++) {
