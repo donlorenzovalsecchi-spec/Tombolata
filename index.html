@@ -40,11 +40,25 @@ button{min-height:56px;font-size:19px}
 .scegli-foto input{position:absolute;opacity:0;width:1px;height:1px}
 .scegli-foto:focus-within{outline:3px solid var(--oro);outline-offset:2px}
 #fAnte{display:block;max-width:100%;max-height:300px;border-radius:12px;margin:12px auto 0}
-dialog{max-width:min(94vw,480px);text-align:center}
-dialog h2{font-size:28px;white-space:pre-line}
-dialog p{font-size:19px}
-dialog .riga{flex-direction:column;align-items:stretch}
-dialog .riga>*{flex:none}
+#dlg{max-width:min(94vw,480px);text-align:center}
+#dlg h2{font-size:28px;white-space:pre-line}
+#dlg p{font-size:19px}
+#dlg .riga{flex-direction:column;align-items:stretch}
+#dlg .riga>*{flex:none}
+/* finestre a comparsa per segnalare e per la foto */
+dialog.foglio{width:100%;max-width:560px;max-height:min(92vh,92dvh);margin:auto auto 0;border-radius:22px 22px 0 0;padding:0;overflow:auto;overscroll-behavior:contain}
+@media (min-width:600px){dialog.foglio{margin:auto;border-radius:22px}}
+.foglio-testa{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 12px 20px;background:var(--carta);border-bottom:1px solid var(--linea)}
+.foglio-testa h2{margin:0;font-size:25px}
+.foglio-testa button{flex:none;min-height:48px;font-size:17px;padding:8px 16px;background:var(--bg);color:var(--ink);border:1.5px solid var(--linea);border-radius:999px}
+.foglio-corpo{padding:6px 20px calc(24px + env(safe-area-inset-bottom))}
+dialog.foglio[open]{animation:sale .25s ease-out}
+@keyframes sale{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){dialog.foglio[open]{animation:none}}
+/* i miei premi */
+.premi-vinti{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.premi-vinti li{background:#e3f4ea;color:#0d4b2c;border-radius:14px;padding:14px 16px;border-left:6px solid #1c8a4f;font-size:18px}
+.premi-vinti li b{display:block;font-size:23px}
 .estratti-tutti{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:10px}
 .estratti-tutti span{text-align:center;padding:5px 0;border-radius:6px;font-size:16px;color:var(--muto);font-variant-numeric:tabular-nums}
 .estratti-tutti span.si{background:var(--rosso);color:#fff;font-weight:700}
@@ -113,7 +127,7 @@ body{padding-bottom:96px}
   </section>
 
   <section class="box" aria-labelledby="hChi" id="boxChi">
-    <h2 id="hChi"><span class="passo">1</span>Prima di iniziare: chi gioca?</h2>
+    <h2 id="hChi">Prima di iniziare: chi gioca?</h2>
     <div id="chiFatto" hidden></div>
     <form id="fChi" autocomplete="on">
       <p class="muto" style="margin-top:0">Scrivete il numero della vostra cartella e il vostro nome: se vincete, lo leggeremo in diretta.</p>
@@ -132,8 +146,21 @@ body{padding-bottom:96px}
     </form>
   </section>
 
-  <section class="box" aria-labelledby="hSeg" id="boxSeg">
-    <h2 id="hSeg"><span class="passo">2</span>Hai fatto un premio?</h2>
+  <section class="box" aria-labelledby="hMiei" id="boxMiei" hidden>
+    <h2 id="hMiei">🏆 I miei premi</h2>
+    <ul class="premi-vinti" id="premiVinti"></ul>
+    <p class="muto" id="nessunPremio" style="margin:6px 0 0">Ancora nessun premio: in bocca al lupo! Se completate un premio, toccate "Ho fatto un premio!" qui sotto.</p>
+  </section>
+
+  <details class="box"><summary style="cursor:pointer;font-weight:600">Tutti i numeri estratti</summary><div class="estratti-tutti" id="tutti"></div></details>
+
+</div></main>
+
+<nav class="barra" id="barra" aria-label="Azioni rapide"><div><button type="button" id="bBarra">🏆 Ho fatto un premio!</button><button type="button" class="verde" id="bBarraFoto">📷 Invia una foto</button></div></nav>
+
+<dialog class="foglio" id="dSeg" aria-labelledby="hSeg">
+  <div class="foglio-testa"><h2 id="hSeg">Hai fatto un premio?</h2><button type="button" data-chiudi>✕ Chiudi</button></div>
+  <div class="foglio-corpo" id="boxSeg">
     <label for="sNum">Numero della cartella vincente</label>
     <input id="sNum" class="num" inputmode="numeric" autocomplete="off" placeholder="N°">
     <div class="chips" id="sChips"></div>
@@ -145,10 +172,13 @@ body{padding-bottom:96px}
       <p class="muto" style="margin:4px 0 0">Si aggiornano da sole se la regia controlla o corregge una vincita.</p>
       <ul class="mie" id="mie"></ul>
     </div>
-  </section>
+  </div>
+</dialog>
 
-  <section class="box" aria-labelledby="hFoto" id="boxFoto">
-    <h2 id="hFoto"><span class="passo">3</span>Mandateci una foto!</h2>
+
+<dialog class="foglio" id="dFoto" aria-labelledby="hFoto">
+  <div class="foglio-testa"><h2 id="hFoto">Mandateci una foto!</h2><button type="button" data-chiudi>✕ Chiudi</button></div>
+  <div class="foglio-corpo" id="boxFoto">
     <p class="muto" style="margin-top:0">Fatevi vedere mentre giocate: le foto compaiono in diretta.</p>
     <form id="fFoto" autocomplete="off">
       <label for="fFam">Il vostro nome</label><input id="fFam" maxlength="60" required placeholder="Es. Famiglia Rossi">
@@ -158,13 +188,8 @@ body{padding-bottom:96px}
       <p class="muto" style="margin:10px 0 0">Inviando la foto acconsentite che venga mostrata durante la diretta. Le persone ritratte (o i genitori, per i minori) devono essere d'accordo.</p>
     </form>
     <div id="esitoFoto" aria-live="polite"></div>
-  </section>
-
-  <details class="box"><summary style="cursor:pointer;font-weight:600">Tutti i numeri estratti</summary><div class="estratti-tutti" id="tutti"></div></details>
-
-</div></main>
-
-<nav class="barra" id="barra" aria-label="Azioni rapide"><div><button type="button" id="bBarra">🏆 Ho fatto un premio!</button><button type="button" class="verde" id="bBarraFoto">📷 Invia una foto</button></div></nav>
+  </div>
+</dialog>
 
 <dialog id="dlg"><h2 id="dTit"></h2><p id="dTxt"></p><div class="riga"><button id="dSi" class="grande">Sì, invia</button><button class="sec grande" id="dNo">No, torna indietro</button></div></dialog>
 
@@ -199,6 +224,7 @@ body{padding-bottom:96px}
   function mostraChi() {
     const fatto = gioc.nome && gioc.cartelle.length;
     $('chiFatto').hidden = !fatto; $('fChi').hidden = !!fatto;
+    $('hChi').textContent = fatto ? 'Chi gioca' : 'Prima di iniziare: chi gioca?';
     if (fatto) $('chiFatto').innerHTML = `<div class="salvato">Giocate come <b>${esc(gioc.nome)} ${esc(gioc.cognome)}</b> (${esc(gioc.provenienza)})<br>
       ${gioc.cartelle.length === 1 ? 'Cartella' : 'Cartelle'} n° <b>${gioc.cartelle.join(', ')}</b></div>
       <div class="azioni-chi"><button type="button" class="sec" id="bModChi">Cambia o aggiungi una cartella</button>
@@ -220,7 +246,7 @@ body{padding-bottom:96px}
       }
       e.target.disabled = false;
       if (rimaste.length) { gioc.cartelle = rimaste; salvaGioc(); mostraChi(); toast(errori.join(' '), 'err'); return; }
-      gioc = { cartelle: [], fotoNome: gioc.fotoNome, segnalate: gioc.segnalate }; salvaGioc(); provSel = '';
+      gioc = { cartelle: [], fotoNome: gioc.fotoNome, segnalate: gioc.segnalate }; salvaGioc(); provSel = ''; aggiornaMie();
       $('sNum').value = ''; mostraChi();
       $('esitoChi').innerHTML = '<div class="esito valida">Registrazione cancellata.</div>';
     }
@@ -249,7 +275,7 @@ body{padding-bottom:96px}
       if (!$('sNum').value) $('sNum').value = ok[0];
     }
     if (err.length) $('esitoChi').innerHTML = `<div class="esito errore">${err.map(esc).join('<br>')}</div>`;
-    else { mostraChi(); toast('Fatto! Buon divertimento'); }
+    else { mostraChi(); toast('Fatto! Buon divertimento'); aggiornaMie(); }
   });
 
   // ===== 2. segnala la vincita =====
@@ -278,10 +304,13 @@ body{padding-bottom:96px}
         $('chiFatto').hidden = true; $('fChi').hidden = false;
         if (!numeri($('rNum').value).includes(num)) $('rNum').value = ($('rNum').value + ' ' + num).trim();
         $('boxChi').style.outline = '4px solid var(--oro)';
+        $('esito').insertAdjacentHTML('beforeend', '<button type="button" class="grande" id="bVaiChi" style="margin-top:12px">Scrivete il vostro nome</button>');
+        $('bVaiChi').onclick = () => { $('dSeg').close(); $('boxChi').scrollIntoView({ behavior: 'smooth' }); $('rNome').focus({ preventScroll: true }); };
       }
     } catch (x) { $('esito').innerHTML = `<div class="esito errore">${esc(x.message)}</div>`; }
     for (const x of $('sTipi').children) x.disabled = false;
     $('esito').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    aggiornaMie();
   });
 
   // ===== 3. foto =====
@@ -324,13 +353,17 @@ body{padding-bottom:96px}
   });
 
   // ===== pulsanti sempre in fondo: segnala un premio · invia una foto =====
+  for (const d of [$('dSeg'), $('dFoto')]) {
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-chiudi]')) d.close(); });   // tocco fuori o "Chiudi"
+  }
   $('bBarra').addEventListener('click', () => {
-    $('boxSeg').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => $('sNum').value ? $('sTipi').firstChild.focus({ preventScroll: true }) : $('sNum').focus({ preventScroll: true }), 500);
+    $('esito').innerHTML = ''; disegnaChips(); $('dSeg').showModal(); $('dSeg').scrollTop = 0;
+    ($('sNum').value ? $('sTipi').firstChild : $('sNum')).focus();
+    aggiornaMie();
   });
   $('bBarraFoto').addEventListener('click', () => {
-    $('boxFoto').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setTimeout(() => ($('fFam').value ? $('fFile') : $('fFam')).focus({ preventScroll: true }), 500);
+    $('esitoFoto').innerHTML = ''; $('dFoto').showModal(); $('dFoto').scrollTop = 0;
+    ($('fFam').value ? $('fFile') : $('fFam')).focus();
   });
 
   // ===== diretta nella pagina =====
@@ -399,11 +432,16 @@ body{padding-bottom:96px}
     valida: 'Vincita valida!', non_valida: 'Non valida', pari_merito: 'In controllo dalla regia (possibile pari merito)',
     esaurito: 'Premio già vinto da un\'altra cartella', gia_vinto: 'Già vinto con questa cartella', riga_usata: 'Riga già premiata', annullata: 'Annullata dalla regia'
   };
+  let giroMie = 0;
   async function aggiornaMie() {
-    const lista = (gioc.segnalate || []).slice(-20);
+    const lista = [...new Set([...gioc.cartelle, ...(gioc.segnalate || [])])].slice(-20);
+    $('boxMiei').hidden = !lista.length;
     if (!lista.length) return;
     try {
       const r = await rpc('mie_segnalazioni', { p_cartelle: lista });
+      const vinti = r.filter(s => s.esito === 'valida');
+      $('nessunPremio').hidden = vinti.length > 0;
+      $('premiVinti').innerHTML = vinti.map(s => `<li><b>${esc(s.premio || NOME_TIPO[s.tipo])}</b>${esc(NOME_TIPO[s.tipo] || s.tipo)} con la cartella n° ${esc(s.cartella)}</li>`).join('');
       $('boxMie').hidden = !r.length;
       $('mie').innerHTML = r.map(s => `<li class="${esc(s.esito)}"><b>${esc(NOME_TIPO[s.tipo] || s.tipo)}</b> · cartella n° ${esc(s.cartella)} · ore ${new Date(s.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}<br>
         ${esc(ESITO_FAM[s.esito] || s.esito)}${s.esito === 'valida' && s.premio ? ` Premio: <b>${esc(s.premio)}</b>` : ''}</li>`).join('');
@@ -418,7 +456,7 @@ body{padding-bottom:96px}
       if (r.titolo) { $('titolo').textContent = r.titolo; document.title = r.titolo; }
       $('avviso').hidden = !r.messaggio;
       if (r.messaggio) $('avviso').innerHTML = `<small>📣 Messaggio dalla regia</small>${esc(r.messaggio)}`;
-      aggiornaMie();
+      if (giroMie++ % 2 === 0) aggiornaMie();   // una volta ogni due aggiornamenti: meno richieste al server
       const e = r.numeri, set = new Set(e);
       $('infoEstr').textContent = e.length ? `Numeri estratti: ${e.length} su 90` : 'L\'estrazione non è ancora iniziata';
       if (e.length === n0) return; n0 = e.length;
