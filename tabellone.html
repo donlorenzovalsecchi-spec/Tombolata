@@ -7,50 +7,56 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* Tabellone per la diretta: pensato per 1920×1080 (sorgente browser di OBS), scala con la finestra. */
+/* Tabellone per la diretta: pensato per 1920×1080 (sorgente browser di OBS), scala con la finestra.
+   A destra la griglia dei 90 numeri; a sinistra l'ultimo premio annunciato dal conduttore e i premi ancora in palio. */
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:hidden}
 .sc{display:grid;grid-template-columns:30vw minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2.4vw;height:100%;padding:2.6vw}
-.sx{display:flex;flex-direction:column;gap:1.2vw}
-h1{margin:0;font-size:2.6vw;line-height:1.05}
-.palla{width:min(17vw,30vh);height:min(17vw,30vh);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c9,#f2b705 55%,#b88400);color:#3a1d06;display:grid;place-items:center;font-weight:700;font-size:min(9vw,16vh);align-self:center;box-shadow:0 1vw 2.4vw #0007}
-.palla.nuova{animation:pop .7s ease}
-@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.palla.nuova{animation:none}}
-.cont{text-align:center;font-size:1.5vw;opacity:.85}
-.prec{display:flex;justify-content:center;gap:.7vw}
-.prec span{width:3.6vw;height:3.6vw;border-radius:50%;background:#fff;color:#b0122c;font-weight:700;display:grid;place-items:center;font-size:1.7vw}
-.premi{background:#0006;border-radius:1vw;padding:1vw 1.3vw;font-size:min(1.15vw,2vh);flex:1;min-height:0;overflow:hidden}
-.sx{min-height:0}.palla{flex:none}
-.premi div{display:flex;justify-content:space-between;gap:1vw;padding:.25vw 0;border-bottom:1px solid #fff2}
-.premi .v{color:#f2b705;font-weight:700}.premi .c{opacity:.45;text-decoration:line-through}
+.sx{display:flex;flex-direction:column;gap:1.6vw;min-height:0}
+.etich{font-size:1.25vw;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f2b705;margin:0 0 .7vw}
+/* ultimo premio annunciato */
+.ultimo{flex:1;min-height:0;background:#fff;color:#22161a;border-radius:1.4vw;padding:1.8vw 1.6vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.9vw;box-shadow:0 1vw 2.4vw #0006;overflow:hidden}
+.ultimo .tipo{background:#b0122c;color:#fff;font-weight:700;font-size:2vw;letter-spacing:.06em;padding:.4vw 1.6vw;border-radius:99px}
+.ultimo .tipo.tombola{background:#0f4a35}
+.ultimo .descr{font-size:1.7vw;font-weight:600;color:#6d5a5f;line-height:1.2}
+.ultimo .chi{font-size:3vw;font-weight:700;line-height:1.05;text-wrap:balance}
+.ultimo .prov{font-size:1.6vw;font-weight:700;padding:.3vw 1.2vw;border-radius:.6vw;background:#f6f1ea;color:#b0122c}
+.ultimo .prov.Gorgonzola{color:#0f4a35}
+.ultimo .cart{font-size:1.35vw;color:#6d5a5f}
+.ultimo.vuoto{background:#ffffff14;color:#fff;box-shadow:none;font-size:1.6vw;opacity:.8}
+.ultimo.nuovo{animation:pop .7s ease}
+@keyframes pop{0%{transform:scale(.85);opacity:.3}70%{transform:scale(1.03)}100%{transform:none;opacity:1}}
+/* premi ancora in palio */
+.palio{display:grid;grid-template-columns:1fr 1fr;gap:.9vw}
+.palio div{background:#ffffff14;border-radius:1vw;padding:.9vw 1vw;display:flex;align-items:center;gap:1vw}
+.palio b{font-size:3.4vw;line-height:1;color:#f2b705;min-width:2.6vw;text-align:center;font-variant-numeric:tabular-nums}
+.palio span{font-size:1.6vw;font-weight:700}
+.palio div.zero{opacity:.35}.palio div.zero b{color:#fff}
+/* messaggio della regia (solo quando c'è) */
+.msg{flex:none;background:#f2b705;color:#3a1d06;border-radius:1vw;padding:1vw 1.3vw;font-size:1.9vw;font-weight:700;text-align:center;box-shadow:0 .6vw 1.6vw #0007;line-height:1.2}
+.msg[hidden]{display:none}
+.msg.nuovo{animation:pop .6s ease}
+@media (prefers-reduced-motion:reduce){.ultimo.nuovo,.msg.nuovo{animation:none}}
+/* tabellone */
 .tab{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));min-height:0;gap:.5vw;background:#b0122c;padding:1vw;border-radius:1.4vw;height:100%}
 .tab span{display:grid;place-items:center;border-radius:.6vw;background:#ffffff14;color:#ffffff55;font-size:min(2.4vw,4vh);font-weight:700;min-height:0;font-variant-numeric:tabular-nums}
 .tab span.si{background:#fff;color:#b0122c}
 .tab span.ult{background:#f2b705;color:#3a1d06}
 .tab span:nth-child(10n+5){margin-right:.6vw}
 .tab span:nth-child(n+31):nth-child(-n+40),.tab span:nth-child(n+61):nth-child(-n+70){margin-bottom:.6vw}
-.sfida{display:flex;gap:.8vw;font-size:1.4vw;font-weight:700}
-.sfida span{flex:1;background:#fff;color:#b0122c;border-radius:.8vw;padding:.5vw .8vw;text-align:center}
-.sfida b{font-size:2vw;display:block;line-height:1.1}
 .err{position:fixed;bottom:1vw;left:1vw;font-size:1vw;opacity:.7}
-.msg{flex:none;background:#f2b705;color:#3a1d06;border-radius:1vw;padding:1vw 1.3vw;font-size:1.9vw;font-weight:700;text-align:center;box-shadow:0 .6vw 1.6vw #0007;line-height:1.2}
-.msg[hidden]{display:none}
-.msg.nuovo{animation:entra .6s ease}
-@keyframes entra{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.msg.nuovo{animation:none}}
 </style>
 </head>
 <body>
 <div class="sc">
   <div class="sx">
-    <h1 id="titolo">Tombolata di Natale</h1>
-    <div class="palla" id="palla">–</div>
-    <div class="cont" id="cont">In attesa della prima estrazione</div>
-    <div class="prec" id="prec"></div>
-    <div class="sfida" id="sfida"></div>
     <div class="msg" id="msg" role="status" hidden></div>
-    <div class="premi" id="premi"></div>
+    <p class="etich" style="margin-bottom:-.9vw">Ultimo premio annunciato</p>
+    <div class="ultimo vuoto" id="ultimo">Nessun premio ancora annunciato</div>
+    <div>
+      <p class="etich">Ancora in palio</p>
+      <div class="palio" id="palio"></div>
+    </div>
   </div>
   <div class="tab" id="tab"></div>
 </div>
@@ -60,30 +66,39 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
 {
   const $ = id => document.getElementById(id);
   $('tab').innerHTML = Array.from({ length: 90 }, (_, i) => `<span data-n="${i + 1}">${i + 1}</span>`).join('');
-  let ultimo = null;
+  let chiaveUltimo = null;
   async function aggiorna() {
     try {
       const s = await rpc('stato_pubblico');
       $('err').textContent = '';
-      $('titolo').textContent = s.titolo;
+      // numeri: l'ultimo estratto in oro
+      const num = s.numeri, set = new Set(num), u = num.at(-1);
+      for (const el of $('tab').children) { const n = +el.dataset.n; el.className = n === u ? 'ult' : set.has(n) ? 'si' : ''; }
+      // messaggio della regia
       if ((s.messaggio || '') !== $('msg').textContent) {
         $('msg').textContent = s.messaggio || ''; $('msg').hidden = !s.messaggio;
         $('msg').classList.remove('nuovo'); void $('msg').offsetWidth; if (s.messaggio) $('msg').classList.add('nuovo');
       }
-      const num = s.numeri, set = new Set(num), u = num.at(-1);
-      if (u !== ultimo) {
-        $('palla').textContent = u ?? '–';
-        $('palla').classList.remove('nuova'); void $('palla').offsetWidth; if (u) $('palla').classList.add('nuova');
-        ultimo = u;
+      // ultimo premio annunciato dal conduttore
+      const ann = s.premi.filter(p => p.stato === 'assegnato' && p.annunciato_at).sort((a, b) => new Date(b.annunciato_at) - new Date(a.annunciato_at));
+      const p = ann[0], chiave = p ? p.seg + '|' + p.nome : '';
+      if (chiave !== chiaveUltimo) {
+        const el = $('ultimo');
+        if (p) {
+          const nomeTipo = NOME_TIPO[p.tipo] || p.tipo;
+          el.className = 'ultimo';
+          el.innerHTML = `<span class="tipo ${esc(p.tipo)}">${esc(nomeTipo.toUpperCase())}</span>
+            ${p.descrizione && p.descrizione.toLowerCase() !== nomeTipo.toLowerCase() ? `<span class="descr">${esc(p.descrizione)}</span>` : ''}
+            <span class="chi">${esc(p.nome || p.famiglia || 'Cartella N° ' + p.cartella)}</span>
+            ${p.provenienza ? `<span class="prov ${esc(p.provenienza)}">${esc(p.provenienza)}</span>` : ''}
+            ${p.nome || p.famiglia ? `<span class="cart">Cartella N° ${esc(p.cartella)}</span>` : ''}`;
+          if (chiaveUltimo !== null) { void el.offsetWidth; el.classList.add('nuovo'); }
+        } else { el.className = 'ultimo vuoto'; el.textContent = 'Nessun premio ancora annunciato'; }
+        chiaveUltimo = chiave;
       }
-      $('cont').textContent = num.length ? `${num.length}° numero estratto` : 'In attesa della prima estrazione';
-      $('prec').innerHTML = num.slice(-6, -1).reverse().map(n => `<span>${n}</span>`).join('');
-      for (const el of $('tab').children) { const n = +el.dataset.n; el.className = n === u ? 'ult' : set.has(n) ? 'si' : ''; }
-      const pv = s.provenienze || { Luino: 0, Gorgonzola: 0 };
-      $('sfida').innerHTML = `<span><b>${+pv.Luino}</b>Luino</span><span><b>${+pv.Gorgonzola}</b>Gorgonzola</span>`;
-      $('premi').innerHTML = s.premi.map(p => `<div class="${p.stato === 'assegnato' ? 'v' : p.stato === 'chiuso' ? 'c' : ''}">
-        <span>${esc(NOME_TIPO[p.tipo])} · ${esc(p.descrizione)}</span>
-        <span>${p.stato === 'assegnato' ? esc(([p.nome, p.provenienza && '(' + p.provenienza + ')'].filter(Boolean).join(' ')) || p.famiglia || 'Cartella ' + p.cartella) : p.stato === 'chiuso' ? 'chiuso' : 'in palio'}</span></div>`).join('');
+      // premi ancora in palio, per tipo
+      const n = t => s.premi.filter(x => x.tipo === t && x.stato === 'in_palio').length;
+      $('palio').innerHTML = TIPI.map(t => `<div class="${n(t) ? '' : 'zero'}"><b>${n(t)}</b><span>${esc(NOME_TIPO[t])}</span></div>`).join('');
     } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
   }
   aggiorna(); setInterval(aggiorna, 2000);

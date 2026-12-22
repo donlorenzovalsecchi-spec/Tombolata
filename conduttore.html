@@ -48,6 +48,12 @@ button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
 .ok:disabled{opacity:.35;box-shadow:none;cursor:default}
 .tasti{font-size:clamp(12px,.9vw,18px);opacity:.6}
 .err{position:fixed;bottom:.6vw;left:50%;transform:translateX(-50%);font-size:14px;opacity:.75}
+.accesso[hidden]{display:none}
+.accesso{position:fixed;inset:0;background:#0c3326;display:grid;place-items:center;z-index:10}
+.accesso form{background:#fff;color:#22161a;border-radius:1.4vw;padding:2.4vw 3vw;width:min(90vw,40vw);min-width:320px;display:grid;gap:1vw}
+.accesso h2{margin:0;font-size:max(24px,2vw)}.accesso p{margin:0;font-size:max(16px,1.1vw)}
+.accesso input{font:inherit;font-size:max(20px,1.4vw);padding:.6vw 1vw;border-radius:.8vw;border:2px solid #d8c8bd}
+.accesso .msg{color:#b0122c;font-weight:600}
 </style>
 </head>
 <body>
@@ -67,14 +73,28 @@ button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
   </div>
 </div>
 <div class="err" id="err"></div>
+<div class="accesso" id="accesso" hidden>
+  <form id="fAcc"><h2>Pagina del conduttore</h2><p>Scrivete la password della regia: serve per segnare i premi come annunciati, così compaiono sul tabellone della diretta.</p>
+  <input type="password" id="pwd" autocomplete="current-password" aria-label="Password della regia" required><button class="ok" id="bAcc">Entra</button><p class="msg" id="accMsg"></p></form>
+</div>
 <script src="comune.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
-  const LS = 'tombola_annunciati_v1';
-  let annunciati = new Set();
-  try { annunciati = new Set(JSON.parse(localStorage.getItem(LS) || '[]')); } catch {}
-  const salva = () => { try { localStorage.setItem(LS, JSON.stringify([...annunciati])); } catch {} };
+  // gli annunci sono salvati nel database (servono al tabellone): qui solo quelli appena inviati
+  const LSP = 'tombola_pwd_conduttore';
+  let PWD = '';
+  try { PWD = localStorage.getItem(LSP) || sessionStorage.getItem('tombola_pwd') || ''; } catch {}
+  let annunciati = new Set();   // seg annunciati (dal database + quelli appena segnati)
+  const daInviare = new Set();  // annunci non ancora arrivati al database (connessione)
+  async function provaPassword(pw) { await rpc('admin_annuncia', { p: pw, p_seg: -1 }); }
+  function chiediPassword(msg) { $('accesso').hidden = false; $('accMsg').textContent = msg || ''; $('pwd').focus(); }
+  $('fAcc').addEventListener('submit', async e => {
+    e.preventDefault(); $('bAcc').disabled = true;
+    try { await provaPassword($('pwd').value); PWD = $('pwd').value; try { localStorage.setItem(LSP, PWD); } catch {} $('accesso').hidden = true; }
+    catch (x) { $('accMsg').textContent = /password/i.test(x.message) ? 'Password errata.' : 'Connessione assente, riprovate.'; }
+    $('bAcc').disabled = false;
+  });
 
   let vinti = [];          // premi assegnati, in ordine di vincita
   let rivedi = null;       // seg del premio già annunciato che si sta rivedendo
@@ -119,7 +139,11 @@ button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
     if (rivedi != null) { rivedi = null; disegna(); return; }
     const p = vinti.find(x => !annunciati.has(x.seg));
     if (!p) return;
-    annunciati.add(p.seg); salva(); disegna();
+    annunciati.add(p.seg); disegna();
+    rpc('admin_annuncia', { p: PWD, p_seg: p.seg }).catch(x => {
+      if (/password/i.test(x.message)) { annunciati.delete(p.seg); disegna(); try { localStorage.removeItem(LSP); } catch {} chiediPassword('La password è cambiata: scrivetela di nuovo.'); }
+      else { daInviare.add(p.seg); $('err').textContent = 'Annuncio non ancora salvato (connessione): riprovo da solo'; }
+    });
   }
   function indietro() {
     const gia = vinti.filter(p => annunciati.has(p.seg));
@@ -148,11 +172,14 @@ button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
       vinti = s.premi.filter(p => p.stato === 'assegnato' && p.seg).sort((a, b) => new Date(a.vinto_at) - new Date(b.vinto_at) || a.seg - b.seg);
       // vincite annullate dalla regia: non contano più
       const valide = new Set(vinti.map(p => p.seg));
+      for (const p of vinti) if (p.annunciato_at) { annunciati.add(p.seg); daInviare.delete(p.seg); }
+      for (const seg of daInviare) if (valide.has(seg)) rpc('admin_annuncia', { p: PWD, p_seg: seg }).then(() => daInviare.delete(seg)).catch(() => {}); else daInviare.delete(seg);
       if (rivedi != null && !valide.has(rivedi)) rivedi = null;
       disegna();
     } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
   }
   disegna(); aggiorna(); setInterval(aggiorna, 2000);
+  if (!PWD) chiediPassword(); else provaPassword(PWD).catch(x => { if (/password/i.test(x.message)) chiediPassword('Password non valida: scrivetela di nuovo.'); });
 }
 </script>
 </body>
