@@ -1,5 +1,5 @@
 {
- "durata": 171.081,
+ "durata": 177.572,
  "scene": [
   {
    "start": 0.0,
@@ -8,293 +8,298 @@
     {
      "testo": "Benvenuti alla tombolata di Natale!",
      "start": 0.7,
-     "end": 2.906
+     "end": 2.883
     },
     {
      "testo": "In pochi minuti vi spieghiamo come giocare da casa e come farci sapere se avete vinto.",
-     "start": 3.256,
-     "end": 7.737
+     "start": 3.233,
+     "end": 7.819
     }
    ],
-   "end": 9.637
+   "end": 9.719
   },
   {
-   "start": 9.637,
+   "start": 9.719,
    "chiave": "cose",
    "frasi": [
     {
      "testo": "Vi servono tre cose:",
-     "start": 10.337,
-     "end": 11.731
+     "start": 10.419,
+     "end": 11.916
     },
     {
      "testo": "la vostra cartella di carta, che trovate in sagrestia;",
-     "start": 12.081,
-     "end": 15.262
+     "start": 12.266,
+     "end": 15.447
     },
     {
      "testo": "un telefono o un computer collegato a internet;",
-     "start": 15.612,
-     "end": 18.305
+     "start": 15.797,
+     "end": 18.479
     },
     {
      "testo": "e questa diretta, dove estraiamo i numeri.",
-     "start": 18.655,
-     "end": 21.117
+     "start": 18.829,
+     "end": 21.209
     }
    ],
-   "end": 22.017
+   "end": 22.109
   },
   {
-   "start": 22.017,
+   "start": 22.109,
    "chiave": "cartella",
    "frasi": [
     {
      "testo": "Guardate la vostra cartella.",
-     "start": 22.717,
-     "end": 24.458
+     "start": 22.809,
+     "end": 24.539
     },
     {
      "testo": "In alto c'è il suo numero: è l'unica cosa che vi serve per giocare dal sito.",
-     "start": 24.808,
-     "end": 28.86
+     "start": 24.889,
+     "end": 28.918
     },
     {
      "testo": "Durante la diretta, segnate a penna i numeri estratti.",
-     "start": 29.21,
-     "end": 32.31
+     "start": 29.268,
+     "end": 32.414
     }
    ],
-   "end": 33.21
+   "end": 33.314
   },
   {
-   "start": 33.21,
+   "start": 33.314,
    "chiave": "sito",
    "frasi": [
     {
      "testo": "Aprite il sito della tombolata:",
-     "start": 33.91,
-     "end": 35.767
+     "start": 34.014,
+     "end": 35.907
     },
     {
      "testo": "l'indirizzo è scritto in alto sullo schermo e anche sulla cartella.",
-     "start": 36.117,
-     "end": 39.902
+     "start": 36.257,
+     "end": 40.03
     }
    ],
-   "end": 40.802
+   "end": 40.93
   },
   {
-   "start": 40.802,
+   "start": 40.93,
    "chiave": "diretta",
    "frasi": [
     {
      "testo": "Sul sito potete guardare anche la diretta.",
-     "start": 41.502,
-     "end": 43.871
+     "start": 41.63,
+     "end": 43.998
     },
     {
      "testo": "In cima alla pagina toccate \"Guarda la diretta qui\".",
-     "start": 44.221,
-     "end": 46.949
+     "start": 44.348,
+     "end": 47.146
     },
     {
      "testo": "Con il pulsante \"Finestrella\" il video resta in un angolo dello schermo: così guardate e giocate insieme.",
-     "start": 47.299,
-     "end": 52.756
+     "start": 47.496,
+     "end": 52.953
     },
     {
      "testo": "E se le scritte sono piccole, toccate \"A+ Testo grande\".",
-     "start": 53.106,
-     "end": 56.194
+     "start": 53.303,
+     "end": 56.426
     }
    ],
-   "end": 57.094
+   "end": 57.326
   },
   {
-   "start": 57.094,
+   "start": 57.326,
    "chiave": "chi",
    "frasi": [
     {
      "testo": "Per prima cosa, nel riquadro \"Chi gioca?\"",
-     "start": 57.794,
-     "end": 60.209
+     "start": 58.026,
+     "end": 60.441
     },
     {
      "testo": "scrivete il numero della cartella, nome e cognome,",
-     "start": 60.559,
-     "end": 63.415
+     "start": 60.791,
+     "end": 63.635
     },
     {
      "testo": "scegliete da dove giocate, Luino o Gorgonzola, e toccate \"Salva\".",
-     "start": 63.765,
-     "end": 67.677
+     "start": 63.985,
+     "end": 67.852
     },
     {
      "testo": "Se avete più cartelle, scrivete tutti i numeri separati da uno spazio.",
-     "start": 68.027,
-     "end": 72.079
+     "start": 68.202,
+     "end": 72.184
     },
     {
      "testo": "Se vincete, il vostro nome comparirà nella classifica dei premi.",
-     "start": 72.429,
-     "end": 76.261
+     "start": 72.534,
+     "end": 76.377
     },
     {
      "testo": "E durante la diretta teniamo il conto: vediamo chi vince più premi, Luino o Gorgonzola!",
-     "start": 76.611,
-     "end": 81.452
+     "start": 76.727,
+     "end": 81.498
     }
    ],
-   "end": 82.352
+   "end": 82.398
   },
   {
-   "start": 82.352,
+   "start": 82.398,
    "chiave": "premi",
    "frasi": [
     {
      "testo": "I premi sono terno, quaterno e cinquina, sempre sulla stessa riga,",
-     "start": 83.052,
+     "start": 83.098,
      "end": 87.057
     },
     {
      "testo": "e la tombola, quando escono tutti i quindici numeri.",
      "start": 87.407,
-     "end": 90.089
+     "end": 90.147
     },
     {
      "testo": "Attenzione: ogni riga vince un solo premio.",
-     "start": 90.439,
-     "end": 93.284
+     "start": 90.497,
+     "end": 93.33
     },
     {
      "testo": "Dove avete fatto terno non vale il quaterno,",
-     "start": 93.634,
-     "end": 96.083
+     "start": 93.68,
+     "end": 96.072
     },
     {
      "testo": "ma le altre righe della cartella restano valide.",
-     "start": 96.433,
-     "end": 99.208
+     "start": 96.422,
+     "end": 99.266
     }
    ],
-   "end": 100.108
+   "end": 100.166
   },
   {
-   "start": 100.108,
+   "start": 100.166,
    "chiave": "segnala",
    "frasi": [
     {
      "testo": "Avete fatto un premio?",
-     "start": 100.808,
-     "end": 102.294
+     "start": 100.866,
+     "end": 102.41
     },
     {
-     "testo": "Toccate \"Ho fatto un premio!\", sempre in fondo allo schermo, e scrivete il numero della cartella;",
-     "start": 102.644,
-     "end": 107.544
+     "testo": "Toccate \"Ho fatto un premio!\", sempre in fondo allo schermo: si apre una finestra dove scrivete il numero della cartella;",
+     "start": 102.76,
+     "end": 108.832
     },
     {
      "testo": "e toccate il pulsante grande del premio, per esempio \"Ho fatto terno\".",
-     "start": 107.894,
-     "end": 111.574
+     "start": 109.182,
+     "end": 112.909
     },
     {
      "testo": "Controllate il numero e toccate \"Sì, invia\".",
-     "start": 111.924,
-     "end": 114.432
+     "start": 113.259,
+     "end": 115.802
     },
     {
      "testo": "Il controllo è automatico.",
-     "start": 114.782,
-     "end": 116.454
+     "start": 116.152,
+     "end": 117.87
     },
     {
      "testo": "Se il premio è valido vedrete un riquadro verde: complimenti!",
-     "start": 116.804,
-     "end": 120.438
+     "start": 118.22,
+     "end": 121.9
     },
     {
      "testo": "Se è rosso, controllate bene i numeri.",
-     "start": 120.788,
-     "end": 122.947
+     "start": 122.25,
+     "end": 124.514
     },
     {
      "testo": "Se è giallo, il premio era già stato assegnato a chi ha segnalato prima di voi.",
-     "start": 123.297,
-     "end": 127.337
+     "start": 124.864,
+     "end": 128.881
     },
     {
      "testo": "Nell'elenco \"Le mie segnalazioni\" trovate sempre l'esito, anche se la regia lo aggiorna.",
-     "start": 127.687,
-     "end": 132.041
+     "start": 129.231,
+     "end": 133.643
+    },
+    {
+     "testo": "Chiudete la finestra: nella pagina, il riquadro \"I miei premi\" mostra i premi che avete vinto.",
+     "start": 133.993,
+     "end": 138.649
     }
    ],
-   "end": 132.941
+   "end": 139.549
   },
   {
-   "start": 132.941,
+   "start": 139.549,
    "chiave": "foto",
    "frasi": [
     {
      "testo": "Volete farvi vedere mentre giocate?",
-     "start": 133.641,
-     "end": 135.94
+     "start": 140.249,
+     "end": 142.548
     },
     {
      "testo": "Toccate \"Invia una foto\", in fondo allo schermo, e scrivete il vostro nome;",
-     "start": 136.29,
-     "end": 140.423
+     "start": 142.898,
+     "end": 147.031
     },
     {
      "testo": "scegliete o scattate la foto e toccate \"Invia la foto\".",
-     "start": 140.773,
-     "end": 143.954
+     "start": 147.381,
+     "end": 150.585
     },
     {
      "testo": "Dopo un rapido controllo, la vostra foto comparirà in diretta!",
-     "start": 144.304,
-     "end": 147.776
+     "start": 150.935,
+     "end": 154.418
     }
    ],
-   "end": 148.676
+   "end": 155.318
   },
   {
-   "start": 148.676,
+   "start": 155.318,
    "chiave": "fine",
    "frasi": [
     {
      "testo": "Due consigli.",
-     "start": 149.376,
-     "end": 150.502
+     "start": 156.018,
+     "end": 157.144
     },
     {
      "testo": "Segnalate subito, perché vince chi arriva per primo.",
-     "start": 150.852,
-     "end": 153.824
+     "start": 157.494,
+     "end": 160.362
     },
     {
      "testo": "E non preoccupatevi se la diretta ha qualche secondo di ritardo:",
-     "start": 154.174,
-     "end": 157.541
+     "start": 160.712,
+     "end": 164.067
     },
     {
      "testo": "il sistema registra con quale numero avete completato il premio,",
-     "start": 157.891,
-     "end": 161.292
+     "start": 164.417,
+     "end": 167.819
     },
     {
      "testo": "e se due famiglie lo completano con lo stesso numero valutiamo il pari merito.",
-     "start": 161.642,
-     "end": 165.567
+     "start": 168.169,
+     "end": 172.128
     },
     {
      "testo": "Buon Natale e buona fortuna a tutti!",
-     "start": 165.917,
-     "end": 168.181
+     "start": 172.478,
+     "end": 174.672
     }
    ],
-   "end": 171.081
+   "end": 177.572
   }
  ]
 }

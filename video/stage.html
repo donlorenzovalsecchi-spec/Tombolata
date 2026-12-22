@@ -124,6 +124,7 @@ h1.big{font-size:120px;line-height:1;margin:0;font-weight:700;letter-spacing:-1p
       </ol>
       <div class="esiti" id="esiti6"><div class="e-v">Verde: premio valido, complimenti!</div><div class="e-r">Rosso: controllate i numeri</div><div class="e-g">Giallo: premio già assegnato</div></div>
       <div class="mie6" id="mie6">📋 "Le mie segnalazioni": l'esito sempre aggiornato</div>
+      <div class="mie6" id="miei6" style="margin-top:18px">🏆 "I miei premi": i premi vinti, nella pagina</div>
     </div>
     <div class="dx" id="dx11">
       <p class="h2" style="color:#b0122c">La diretta sul sito</p>
@@ -360,7 +361,7 @@ async function seek(t) {
   }
   if (id === 6) {
     await una('s6load', true, async () => { tocchi.length = 0; await setMock({ esito: 'valida' }); await caricaSito('sito/index.html?l=2'); doc().getElementById('sNum').value = ''; fr.contentWindow.scrollTo(0, 0); });
-    await una('s6barra', lt >= F[1] + .3, async () => { tocca('#bBarra', lt); await new Promise(r => setTimeout(r, 700)); scorri('#hSeg', 30); });
+    await una('s6barra', lt >= F[1] + .3, async () => { tocca('#bBarra', lt); await new Promise(r => setTimeout(r, 500)); doc().activeElement.blur(); });
     const li = $('passi6').children;
     const T1 = F[1] + 2.6, T2 = F[2] + 1.6, Td = F[3] + 2.0;
     if (lt >= T1) scrivi('#sNum', '27', (lt - T1) / .6);
@@ -371,11 +372,13 @@ async function seek(t) {
     $('passi6').style.display = lt >= F[5] ? 'none' : 'grid';
     const es = $('esiti6').children;
     [F[5], F[6], F[7]].forEach((a, j) => { const p = inOut(lt, a - .1, .5); es[j].style.opacity = p; es[j].style.transform = `translateX(${(1 - p) * 40}px)`; });
-    const rifai = async (esito) => { await setMock({ esito }); scorri('#hSeg', 30); tocca('#sTipi button.terno', lt); await new Promise(r => setTimeout(r, 200)); tocca('#dSi', lt + .05); await new Promise(r => setTimeout(r, 800)); doc().getElementById('esito').scrollIntoView({ block: 'end' }); };
+    const rifai = async (esito) => { await setMock({ esito }); doc().getElementById('dSeg').scrollTop = 0; tocca('#sTipi button.terno', lt); await new Promise(r => setTimeout(r, 200)); tocca('#dSi', lt + .05); await new Promise(r => setTimeout(r, 800)); doc().getElementById('esito').scrollIntoView({ block: 'end' }); };
     await una('s6rosso', lt >= F[6], () => rifai('non_valida'));
     await una('s6giallo', lt >= F[7], () => rifai('esaurito'));
     await una('s6mie', lt >= F[8], async () => { doc().getElementById('boxMie').scrollIntoView({ block: 'center' }); });
     fadeIn($('mie6'), lt, F[8] - .1, 30);
+    await una('s6chiudi', lt >= F[9] + .9, async () => { tocca('#dSeg [data-chiudi]', lt); await new Promise(r => setTimeout(r, 400)); doc().getElementById('boxMiei').scrollIntoView({ block: 'center' }); });
+    fadeIn($('miei6'), lt, F[9] + 1.2, 30);
     disegnaTocchi(lt);
   }
   if (id === 8) {
@@ -403,7 +406,7 @@ async function seek(t) {
   }
   if (id === 10) {
     await una('s10load', true, async () => { tocchi.length = 0; await caricaSito('sito/index.html?l=5'); doc().getElementById('fFam').value = ''; fr.contentWindow.scrollTo(0, 0); if (!$('img10').src) $('img10').src = ILLU.toDataURL('image/jpeg', .9); });
-    await una('s10barra', lt >= F[1] + .3, async () => { tocca('#bBarraFoto', lt); await new Promise(r => setTimeout(r, 700)); scorri('#hFoto', 20); doc().getElementById('fFam').blur(); });
+    await una('s10barra', lt >= F[1] + .3, async () => { tocca('#bBarraFoto', lt); await new Promise(r => setTimeout(r, 500)); doc().activeElement.blur(); });
     const li = $('passi10').children;
     const T1 = F[1] + 2.4, Tf = F[2] + .3, Ti = F[2] + 2.6;
     if (lt >= T1 && lt < Tf) scrivi('#fFam', 'Famiglia Bianchi', (lt - T1) / 1.4);
@@ -412,7 +415,7 @@ async function seek(t) {
       const w = fr.contentWindow, dt = new w.DataTransfer();
       dt.items.add(new w.File([ILLU_BLOB], 'famiglia.jpg', { type: 'image/jpeg' }));
       const inp = doc().getElementById('fFile'); inp.files = dt.files; inp.dispatchEvent(new w.Event('change', { bubbles: true }));
-      await new Promise(r => setTimeout(r, 500)); scorri('#lFile', 20);
+      await new Promise(r => setTimeout(r, 500)); doc().getElementById('fAnte').scrollIntoView({ block: 'center' });
     });
     await una('s10inv', lt >= Ti, async () => { tocca('#bFoto', lt); await new Promise(r => setTimeout(r, 1200)); doc().getElementById('esitoFoto').scrollIntoView({ block: 'end' }); });
     const att = lt >= Ti - .3 ? 2 : lt >= Tf ? 1 : lt >= T1 ? 0 : -1;
@@ -436,7 +439,7 @@ async function seek(t) {
       const d = doc(); d.getElementById('bAvvia').hidden = true; d.getElementById('video').poster = window.POSTER || ''; d.getElementById('bPip').hidden = false;
     });
     await una('s11pip', lt >= Tp, async () => { const r = rettangolo('#bPip'); if (r) tocchi.push({ t: lt, x: r.left + r.width / 2, y: r.top + r.height / 2 }); });
-    await una('s11mini', lt >= Tm, async () => { $('fin11').style.display = 'block'; doc().getElementById('bPip').textContent = '⧉ Rimetti nella pagina'; scorri('#hSeg', 30); });
+    await una('s11mini', lt >= Tm, async () => { $('fin11').style.display = 'block'; doc().getElementById('bPip').textContent = '⧉ Rimetti nella pagina'; scorri('#hChi', 30); });
     await una('s11top', lt >= F[3], async () => fr.contentWindow.scrollTo(0, 0));
     await una('s11testo', lt >= Tt, async () => tocca('#bTesto', lt));
     const pf = inOut(lt, Tm, .4); $('fin11').style.opacity = pf; $('fin11').style.transform = `scale(${.6 + .4 * pf})`;
