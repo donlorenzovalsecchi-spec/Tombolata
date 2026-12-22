@@ -34,6 +34,11 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
 .sfida span{flex:1;background:#fff;color:#b0122c;border-radius:.8vw;padding:.5vw .8vw;text-align:center}
 .sfida b{font-size:2vw;display:block;line-height:1.1}
 .err{position:fixed;bottom:1vw;left:1vw;font-size:1vw;opacity:.7}
+.msg{flex:none;background:#f2b705;color:#3a1d06;border-radius:1vw;padding:1vw 1.3vw;font-size:1.9vw;font-weight:700;text-align:center;box-shadow:0 .6vw 1.6vw #0007;line-height:1.2}
+.msg[hidden]{display:none}
+.msg.nuovo{animation:entra .6s ease}
+@keyframes entra{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.msg.nuovo{animation:none}}
 </style>
 </head>
 <body>
@@ -44,6 +49,7 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
     <div class="cont" id="cont">In attesa della prima estrazione</div>
     <div class="prec" id="prec"></div>
     <div class="sfida" id="sfida"></div>
+    <div class="msg" id="msg" role="status" hidden></div>
     <div class="premi" id="premi"></div>
   </div>
   <div class="tab" id="tab"></div>
@@ -60,6 +66,10 @@ h1{margin:0;font-size:2.6vw;line-height:1.05}
       const s = await rpc('stato_pubblico');
       $('err').textContent = '';
       $('titolo').textContent = s.titolo;
+      if ((s.messaggio || '') !== $('msg').textContent) {
+        $('msg').textContent = s.messaggio || ''; $('msg').hidden = !s.messaggio;
+        $('msg').classList.remove('nuovo'); void $('msg').offsetWidth; if (s.messaggio) $('msg').classList.add('nuovo');
+      }
       const num = s.numeri, set = new Set(num), u = num.at(-1);
       if (u !== ultimo) {
         $('palla').textContent = u ?? '–';

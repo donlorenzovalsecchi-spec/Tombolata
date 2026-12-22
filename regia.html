@@ -27,6 +27,12 @@ nav.tab button[aria-current=true]{background:#fff;color:var(--rosso)}
 .tab90 button{min-height:40px;padding:0;border-radius:8px;background:var(--bg);color:var(--ink);border:1.5px solid var(--linea);font-variant-numeric:tabular-nums}
 .tab90 button.si{background:var(--rosso);color:#fff;border-color:var(--rosso)}
 .tab90 button.ult{background:var(--oro);color:#2a1a1e;border-color:var(--oro)}
+#dEstrai{text-align:center;max-width:min(94vw,420px)}
+#dEstrai .num{font-size:120px;font-weight:700;line-height:1;color:var(--rosso);margin:10px 0 18px;font-variant-numeric:tabular-nums}
+#dEstrai .riga{flex-direction:column;align-items:stretch}#dEstrai .riga>*{flex:none}
+#dEstrai button{min-height:60px;font-size:20px}
+.msg-ora{background:#fff3cf;color:#5c4300;border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:500}
+.msg-rapidi{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .feed{max-height:70vh;overflow:auto;display:grid;gap:8px}
 .sg{border:1px solid var(--linea);border-left:6px solid var(--linea);border-radius:10px;padding:10px 12px;background:var(--bg)}
 .sg.valida{border-left-color:#1c8a4f}.sg.pari_merito,.sg.esaurito{border-left-color:var(--oro)}.sg.non_valida,.sg.gia_vinto,.sg.riga_usata{border-left-color:#c9b3b8;opacity:.75}.sg.annullata{opacity:.5;text-decoration:line-through}
@@ -103,11 +109,19 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
             </div>
           </div>
         </div>
-        <p class="muto" style="margin:14px 0 0">Estrazione dal sacchetto: tocca sul tabellone il numero uscito.</p>
+        <p class="muto" style="margin:14px 0 0">Estrazione dal sacchetto: tocca sul tabellone il numero uscito, poi conferma.</p>
         <div class="tab90" id="tab90"></div>
         <p class="muto" id="sequenza" style="margin-top:12px"></p>
       </div>
       <div>
+        <div class="box">
+          <h2 style="margin:0">Messaggio alle famiglie</h2>
+          <p class="muto" style="margin:6px 0 0">Compare in evidenza sulla pagina delle famiglie e sul tabellone, finché non lo togli.</p>
+          <div class="msg-ora" id="msgOra" hidden></div>
+          <form id="fMsg" class="riga" style="margin-top:8px"><input id="msgTesto" maxlength="200" aria-label="Testo del messaggio" placeholder="Es. Pausa di 5 minuti" style="flex:3 1 220px"><button type="submit" class="verde" id="bMsg" style="flex:1 0 auto">Mostra</button></form>
+          <div class="msg-rapidi" id="msgRapidi"><button type="button" class="picc sec">Pausa di 5 minuti</button><button type="button" class="picc sec">Si riparte!</button><button type="button" class="picc sec">Ultimi premi in palio!</button><button type="button" class="picc sec">La tombolata è finita, grazie a tutti e buon Natale!</button></div>
+          <div style="margin-top:8px"><button type="button" class="picc sec" id="bMsgTogli" hidden>Togli il messaggio</button></div>
+        </div>
         <div class="box">
           <div class="riga" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Segnalazioni</h2>
             <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;flex:0 0 auto"><input type="checkbox" id="soloUtili" checked style="width:20px;min-height:20px"> nascondi non valide</label></div>
@@ -207,6 +221,8 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
 
 </div></main>
 <div id="stampa"></div>
+<dialog id="dEstrai" aria-labelledby="eTit"><h2 id="eTit">Estrarre questo numero?</h2><div class="num" id="eNum"></div>
+  <div class="riga"><button id="eSi">Sì, estrai il <span id="eNum2"></span></button><button class="sec" id="eNo">No, ho sbagliato</button></div></dialog>
 <dialog id="dExtra"><h2>Aggiungi un premio extra</h2><p class="muto">Si aggiunge subito, anche a partita in corso, in coda ai premi dello stesso tipo. Lo vince la prossima segnalazione valida di quel tipo.</p>
   <form id="fExtra" method="dialog"><label for="xTipo">Tipo</label><select id="xTipo"></select>
   <label for="xDescr">Descrizione del premio</label><input id="xDescr" maxlength="80" placeholder="Es. Panettone offerto dalla pasticceria">
@@ -260,6 +276,9 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
 
   function disegna() {
     $('sottot').textContent = stato.impostazioni.titolo;
+    const msg = stato.impostazioni.messaggio;
+    $('msgOra').hidden = $('bMsgTogli').hidden = !msg;
+    if (msg) $('msgOra').textContent = '📣 In onda: ' + msg + ' (dalle ' + new Date(stato.impostazioni.messaggio_at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ')';
     const est = stato.estrazioni, set = new Set(est.map(e => e.numero)), ult = est.at(-1);
     $('palla').textContent = ult ? ult.numero : '–';
     $('contEstr').textContent = est.length ? `${est.length}° numero estratto · ne restano ${90 - est.length}` : 'Nessun numero estratto';
@@ -297,8 +316,25 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   $('bCaso').addEventListener('click', async () => { $('bCaso').disabled = true; await estrai(null); $('bCaso').disabled = false; });
   $('tab90').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.className) return;
-    estrai(+b.dataset.n);
+    // conferma prima di pubblicare: un tocco sbagliato non va subito in diretta
+    const n = +b.dataset.n, d = $('dEstrai');
+    $('eNum').textContent = $('eNum2').textContent = n;
+    d.showModal(); $('eSi').focus();
+    $('eSi').onclick = async () => { d.close(); await estrai(n); };
   });
+  $('eNo').addEventListener('click', () => $('dEstrai').close());
+
+  // ---------- messaggio alle famiglie ----------
+  async function mandaMsg(testo) {
+    try {
+      const r = await a('admin_messaggio', { p_testo: testo });
+      toast(r.messaggio ? 'Messaggio pubblicato' : 'Messaggio tolto');
+      $('msgTesto').value = ''; await aggiorna();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+  $('fMsg').addEventListener('submit', e => { e.preventDefault(); const t = $('msgTesto').value.trim(); if (!t) { toast('Scrivi il messaggio o scegline uno pronto', 'err'); return; } mandaMsg(t); });
+  $('msgRapidi').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('msgTesto').value = b.textContent; $('msgTesto').focus(); } });
+  $('bMsgTogli').addEventListener('click', () => mandaMsg(''));
   let confAnn = 0;
   $('bAnnulla').addEventListener('click', async () => {
     if (Date.now() - confAnn > 4000) { confAnn = Date.now(); toast('Premi di nuovo "Annulla ultimo" per confermare'); return; }

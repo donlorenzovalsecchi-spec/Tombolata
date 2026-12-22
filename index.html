@@ -48,12 +48,34 @@ dialog .riga>*{flex:none}
 .estratti-tutti{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:10px}
 .estratti-tutti span{text-align:center;padding:5px 0;border-radius:6px;font-size:16px;color:var(--muto);font-variant-numeric:tabular-nums}
 .estratti-tutti span.si{background:var(--rosso);color:#fff;font-weight:700}
+/* testo più grande, scelto dalla famiglia */
+html.grande .testata .wrap,html.grande main,html.grande dialog,html.grande .barra{zoom:1.25}
+.testata .riga-alto{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+.testata .riga-alto h1{flex:1 1 150px;margin:0}
+.btn-testo{flex:none;min-height:48px;font-size:17px;padding:8px 14px;background:#fff;color:var(--rosso);border-radius:999px;font-weight:700}
+/* messaggio della regia */
+.avviso{background:#fff3cf;color:#3a2a00;border:2px solid var(--oro);border-radius:16px;padding:16px 18px;margin-bottom:20px;font-size:21px;font-weight:600}
+.avviso small{display:block;font-size:15px;font-weight:500;color:#5c4300;margin-bottom:2px}
+/* barra fissa per segnalare */
+body{padding-bottom:96px}
+.barra{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#0003 40%);z-index:20;transition:transform .25s}
+.barra.via{transform:translateY(130%)}
+.barra button{display:block;width:100%;max-width:560px;margin:0 auto;min-height:64px;font-size:23px;font-weight:700;border-radius:999px;box-shadow:0 4px 14px #0005}
+#toast{bottom:96px}
+@media (prefers-reduced-motion:reduce){.barra{transition:none}}
+/* le mie segnalazioni */
+.mie{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.mie li{border-radius:12px;padding:10px 14px;background:var(--bg);border-left:6px solid #c9b3b8;font-size:17px}
+.mie li b{font-size:19px}
+.mie li.valida{border-left-color:#1c8a4f;background:#e3f4ea;color:#0d4b2c}
+.mie li.pari_merito{border-left-color:var(--oro);background:#fff3cf;color:#5c4300}
+.mie li.annullata{opacity:.75}
 </style>
 </head>
 <body>
 <header class="testata">
   <div class="wrap">
-    <h1 id="titolo">Tombolata di Natale</h1>
+    <div class="riga-alto"><h1 id="titolo">Tombolata di Natale</h1><button type="button" class="btn-testo" id="bTesto" aria-pressed="false">A+ Testo grande</button></div>
     <p id="infoEstr">Collegamento in corso…</p>
     <div class="ultimi" id="ultimi" aria-label="Ultimi numeri estratti"></div>
     <a class="diretta" href="https://www.chiesadigorgonzola.it/streaming" target="_blank" rel="noopener">▶ Guarda la diretta</a>
@@ -61,6 +83,8 @@ dialog .riga>*{flex:none}
 </header>
 
 <main class="band"><div class="wrap">
+
+  <div class="avviso" id="avviso" role="status" hidden></div>
 
   <section class="box" aria-labelledby="hChi" id="boxChi">
     <h2 id="hChi"><span class="passo">1</span>Prima di iniziare: chi gioca?</h2>
@@ -90,6 +114,11 @@ dialog .riga>*{flex:none}
     <label style="margin-top:18px">Tocca il premio che hai fatto</label>
     <div class="premi-btn" id="sTipi"></div>
     <div id="esito" aria-live="polite"></div>
+    <div id="boxMie" hidden>
+      <h3 style="margin:22px 0 0;font-size:21px">Le mie segnalazioni</h3>
+      <p class="muto" style="margin:4px 0 0">Si aggiornano da sole se la regia controlla o corregge una vincita.</p>
+      <ul class="mie" id="mie"></ul>
+    </div>
   </section>
 
   <section class="box" aria-labelledby="hFoto">
@@ -108,6 +137,8 @@ dialog .riga>*{flex:none}
   <details class="box"><summary style="cursor:pointer;font-weight:600">Tutti i numeri estratti</summary><div class="estratti-tutti" id="tutti"></div></details>
 
 </div></main>
+
+<div class="barra" id="barra"><button type="button" id="bBarra">🏆 Ho fatto un premio!</button></div>
 
 <dialog id="dlg"><h2 id="dTit"></h2><p id="dTxt"></p><div class="riga"><button id="dSi" class="grande">Sì, invia</button><button class="sec grande" id="dNo">No, torna indietro</button></div></dialog>
 
@@ -163,7 +194,7 @@ dialog .riga>*{flex:none}
       }
       e.target.disabled = false;
       if (rimaste.length) { gioc.cartelle = rimaste; salvaGioc(); mostraChi(); toast(errori.join(' '), 'err'); return; }
-      gioc = { cartelle: [], fotoNome: gioc.fotoNome }; salvaGioc(); provSel = '';
+      gioc = { cartelle: [], fotoNome: gioc.fotoNome, segnalate: gioc.segnalate }; salvaGioc(); provSel = '';
       $('sNum').value = ''; mostraChi();
       $('esitoChi').innerHTML = '<div class="esito valida">Registrazione cancellata.</div>';
     }
@@ -215,6 +246,7 @@ dialog .riga>*{flex:none}
     $('esito').innerHTML = '<div class="esito">Controllo in corso…</div>';
     try {
       const r = await rpc('segnala', { p_id: num, p_tipo: tipo });
+      gioc.segnalate = [...new Set([...(gioc.segnalate || []), num])]; salvaGioc(); aggiornaMie();
       $('esito').innerHTML = `<div class="esito ${esc(r.esito)}">${esc(r.msg)}${r.premio ? `<br>Premio: <b>${esc(r.premio)}</b>` : ''}</div>`;
       if (r.esito === 'valida' && r.registrato === false) {
         $('chiFatto').hidden = true; $('fChi').hidden = false;
@@ -253,12 +285,50 @@ dialog .riga>*{flex:none}
 
   mostraChi();
 
+  // ===== testo più grande =====
+  const LST = 'tombola_testo_grande';
+  const segnaTesto = on => {
+    document.documentElement.classList.toggle('grande', on);
+    $('bTesto').setAttribute('aria-pressed', on); $('bTesto').textContent = on ? 'A Testo normale' : 'A+ Testo grande';
+  };
+  try { segnaTesto(localStorage.getItem(LST) === '1'); } catch {}
+  $('bTesto').addEventListener('click', () => {
+    const on = !document.documentElement.classList.contains('grande'); segnaTesto(on);
+    try { localStorage.setItem(LST, on ? '1' : '0'); } catch {}
+  });
+
+  // ===== barra "Ho fatto un premio!": sparisce quando il riquadro 2 è già sullo schermo =====
+  $('bBarra').addEventListener('click', () => {
+    $('boxSeg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('sNum').value ? $('sTipi').firstChild.focus({ preventScroll: true }) : $('sNum').focus({ preventScroll: true }), 500);
+  });
+  new IntersectionObserver(([x]) => $('barra').classList.toggle('via', x.isIntersecting), { threshold: .35 }).observe($('boxSeg'));
+
+  // ===== le mie segnalazioni =====
+  const ESITO_FAM = {
+    valida: 'Vincita valida!', non_valida: 'Non valida', pari_merito: 'In controllo dalla regia (possibile pari merito)',
+    esaurito: 'Premio già vinto da un\'altra cartella', gia_vinto: 'Già vinto con questa cartella', riga_usata: 'Riga già premiata', annullata: 'Annullata dalla regia'
+  };
+  async function aggiornaMie() {
+    const lista = (gioc.segnalate || []).slice(-20);
+    if (!lista.length) return;
+    try {
+      const r = await rpc('mie_segnalazioni', { p_cartelle: lista });
+      $('boxMie').hidden = !r.length;
+      $('mie').innerHTML = r.map(s => `<li class="${esc(s.esito)}"><b>${esc(NOME_TIPO[s.tipo] || s.tipo)}</b> · cartella n° ${esc(s.cartella)} · ore ${new Date(s.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}<br>
+        ${esc(ESITO_FAM[s.esito] || s.esito)}${s.esito === 'valida' && s.premio ? ` Premio: <b>${esc(s.premio)}</b>` : ''}</li>`).join('');
+    } catch {}
+  }
+
   // ===== numeri estratti =====
   let n0 = -1;
   async function aggiorna() {
     try {
       const r = await rpc('numeri_estratti');
       if (r.titolo) { $('titolo').textContent = r.titolo; document.title = r.titolo; }
+      $('avviso').hidden = !r.messaggio;
+      if (r.messaggio) $('avviso').innerHTML = `<small>📣 Messaggio dalla regia</small>${esc(r.messaggio)}`;
+      aggiornaMie();
       const e = r.numeri, set = new Set(e);
       $('infoEstr').textContent = e.length ? `Numeri estratti: ${e.length} su 90` : 'L\'estrazione non è ancora iniziata';
       if (e.length === n0) return; n0 = e.length;
