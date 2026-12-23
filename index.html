@@ -101,6 +101,11 @@ body{padding-bottom:96px}
 .mie li.valida{border-left-color:#1c8a4f;background:#e3f4ea;color:#0d4b2c}
 .mie li.pari_merito{border-left-color:var(--oro);background:#fff3cf;color:#5c4300}
 .mie li.annullata{opacity:.75}
+.numi{display:grid;gap:8px}
+.numriga{display:flex;gap:8px;align-items:center}
+.numriga input{flex:1;min-width:0;margin:0}
+.numriga button{flex:0 0 auto;min-height:48px;padding:8px 14px}
+#bAltraCart{width:100%;margin-top:8px;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -135,9 +140,10 @@ body{padding-bottom:96px}
     <div id="chiFatto" hidden></div>
     <form id="fChi" autocomplete="on">
       <p class="muto" style="margin-top:0">Scrivete il numero della vostra cartella e il vostro nome: se vincete, lo leggeremo in diretta. <b>La registrazione è obbligatoria</b>: i premi delle cartelle non registrate non vengono accettati.</p>
-      <label for="rNum">Numero della cartella</label>
-      <input id="rNum" type="text" inputmode="text" enterkeyhint="next" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Es. 27">
-      <p class="muto" style="margin:4px 0 0">Avete più cartelle? Scrivete tutti i numeri separati da uno spazio (o da una virgola): 27 28 29</p>
+      <label for="rNum1" id="lNum">Numero della cartella</label>
+      <div class="numi" id="rNumi" role="group" aria-labelledby="lNum"></div>
+      <button type="button" class="sec" id="bAltraCart">+ Aggiungi un'altra cartella</button>
+      <p class="muto" style="margin:4px 0 0">Avete più cartelle? Toccate "Aggiungi un'altra cartella" e scrivete un numero per casella.</p>
       <label for="rNome">Nome</label><input id="rNome" autocomplete="given-name" required maxlength="40">
       <label for="rCogn">Cognome</label><input id="rCogn" autocomplete="family-name" required maxlength="40">
       <label id="lProv">Da dove giocate?</label>
@@ -225,6 +231,40 @@ body{padding-bottom:96px}
   }
 
   // ===== 1. chi gioca =====
+  // una casella (tastierino numerico) per ogni cartella
+  function rigaNum(v, i) {
+    return `<div class="numriga"><input id="rNum${i + 1}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="next" autocomplete="off"
+      placeholder="Es. 27" aria-label="Numero della cartella ${i + 1}" value="${v ?? ''}"><button type="button" class="sec" data-togli aria-label="Togli la cartella ${i + 1}">Togli</button></div>`;
+  }
+  const leggiNumeri = () => [...new Set([...$('rNumi').querySelectorAll('input')].map(x => parseInt(x.value, 10)).filter(n => n > 0))];
+  function impostaNumeri(l) {
+    l = l.length ? l : [''];
+    $('rNumi').innerHTML = l.map(rigaNum).join('');
+    aggiornaTogli();
+  }
+  function aggiornaTogli() {
+    const r = $('rNumi').children;
+    for (const x of r) x.querySelector('[data-togli]').hidden = r.length < 2;
+    [...r].forEach((x, i) => { const inp = x.querySelector('input'); inp.id = 'rNum' + (i + 1); inp.setAttribute('aria-label', 'Numero della cartella ' + (i + 1)); });
+  }
+  const primaCasella = () => [...$('rNumi').querySelectorAll('input')].find(x => !x.value) || $('rNumi').querySelector('input');
+  $('rNumi').addEventListener('input', e => { if (e.target.matches('input')) e.target.value = e.target.value.replace(/\D/g, ''); });
+  $('rNumi').addEventListener('click', e => {
+    const b = e.target.closest('[data-togli]'); if (!b) return;
+    b.closest('.numriga').remove(); aggiornaTogli(); $('rNumi').querySelector('input').focus();
+  });
+  $('rNumi').addEventListener('keydown', e => {   // "Invio" sulla casella: passa alla successiva o al nome
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
+    e.preventDefault();
+    const inp = [...$('rNumi').querySelectorAll('input')], i = inp.indexOf(e.target);
+    (inp[i + 1] || $('rNome')).focus();
+  });
+  $('bAltraCart').addEventListener('click', () => {
+    const vuota = [...$('rNumi').querySelectorAll('input')].find(x => !x.value);
+    if (vuota) { vuota.focus(); return; }
+    $('rNumi').insertAdjacentHTML('beforeend', rigaNum('', $('rNumi').children.length)); aggiornaTogli();
+    $('rNumi').lastElementChild.querySelector('input').focus();
+  });
   let provSel = gioc.provenienza || '';
   const segnaProv = () => { for (const x of $('rProv').children) x.setAttribute('aria-pressed', x.dataset.p === provSel); };
   function mostraChi() {
@@ -235,12 +275,12 @@ body{padding-bottom:96px}
       ${gioc.cartelle.length === 1 ? 'Cartella' : 'Cartelle'} n° <b>${gioc.cartelle.join(', ')}</b></div>
       <div class="azioni-chi"><button type="button" class="sec" id="bModChi">Cambia o aggiungi una cartella</button>
       <button type="button" class="sec" id="bCancChi">Cancella la registrazione</button></div>`;
-    $('rNum').value = [...new Set([...gioc.cartelle, ...(daLink ? [daLink] : [])])].join(' ');
+    impostaNumeri([...new Set([...gioc.cartelle, ...(daLink ? [daLink] : [])])]);
     $('rNome').value = gioc.nome || ''; $('rCogn').value = gioc.cognome || ''; segnaProv();
     disegnaChips();
   }
   $('chiFatto').addEventListener('click', async e => {
-    if (e.target.id === 'bModChi') { $('chiFatto').hidden = true; $('fChi').hidden = false; $('esitoChi').innerHTML = ''; $('rNum').focus(); }
+    if (e.target.id === 'bModChi') { $('chiFatto').hidden = true; $('fChi').hidden = false; $('esitoChi').innerHTML = ''; primaCasella().focus(); }
     if (e.target.id === 'bCancChi') {
       const n = gioc.cartelle.length;
       if (!await chiedi('Cancellare la registrazione?', `Il nome ${gioc.nome} ${gioc.cognome} verrà tolto ${n === 1 ? 'dalla cartella' : 'dalle cartelle'} n° ${gioc.cartelle.join(', ')}. Potrete registrarvi di nuovo quando volete.`, 'Sì, cancella')) return;
@@ -260,8 +300,8 @@ body{padding-bottom:96px}
   $('rProv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { provSel = b.dataset.p; segnaProv(); } });
   $('fChi').addEventListener('submit', async e => {
     e.preventDefault();
-    const lista = numeri($('rNum').value);
-    if (!lista.length) { toast('Scrivete il numero della cartella', 'err'); return; }
+    const lista = leggiNumeri();
+    if (!lista.length) { toast('Scrivete il numero della cartella', 'err'); primaCasella().focus(); return; }
     if (!provSel) { toast('Toccate Luino o Gorgonzola', 'err'); return; }
     const nome = $('rNome').value.trim(), cognome = $('rCogn').value.trim();
     $('bChi').disabled = true; $('bChi').textContent = 'Salvo…';
@@ -272,6 +312,8 @@ body{padding-bottom:96px}
         (r.ok ? ok : err).push(r.ok ? id : r.msg);
       } catch (x) { err.push(x.message); }
     }
+    const tolte = (gioc.nome ? gioc.cartelle : []).filter(id => !lista.includes(id));
+    for (const id of tolte) { try { await rpc('cancella_registrazione', { p_id: id, p_nome: gioc.nome, p_cognome: gioc.cognome }); } catch {} }
     $('bChi').disabled = false; $('bChi').textContent = 'Salva';
     if (ok.length) {
       const cap = t => t.toLowerCase().replace(/(^|[\s'-])\S/g, c => c.toUpperCase());
@@ -363,10 +405,10 @@ body{padding-bottom:96px}
   function vaiARegistrare(num) {
     $('dSeg').close();
     $('chiFatto').hidden = true; $('fChi').hidden = false;
-    if (num && !numeri($('rNum').value).includes(num)) $('rNum').value = ($('rNum').value + ' ' + num).trim();
+    if (num && !leggiNumeri().includes(num)) impostaNumeri([...leggiNumeri(), num]);
     $('boxChi').style.outline = '4px solid var(--oro)';
     $('boxChi').scrollIntoView({ behavior: 'smooth' });
-    ($('rNum').value ? $('rNome') : $('rNum')).focus({ preventScroll: true });
+    (leggiNumeri().length ? $('rNome') : primaCasella()).focus({ preventScroll: true });
   }
   $('bDevReg').addEventListener('click', () => vaiARegistrare(parseInt($('sNum').value, 10)));
   $('bBarra').addEventListener('click', () => {
