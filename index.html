@@ -136,8 +136,8 @@ body{padding-bottom:96px}
     <form id="fChi" autocomplete="on">
       <p class="muto" style="margin-top:0">Scrivete il numero della vostra cartella e il vostro nome: se vincete, lo leggeremo in diretta. <b>La registrazione è obbligatoria</b>: i premi delle cartelle non registrate non vengono accettati.</p>
       <label for="rNum">Numero della cartella</label>
-      <input id="rNum" inputmode="numeric" required autocomplete="off" placeholder="Es. 27">
-      <p class="muto" style="margin:4px 0 0">Avete più cartelle? Scrivete tutti i numeri separati da uno spazio: 27 28 29</p>
+      <input id="rNum" type="text" inputmode="text" enterkeyhint="next" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Es. 27">
+      <p class="muto" style="margin:4px 0 0">Avete più cartelle? Scrivete tutti i numeri separati da uno spazio (o da una virgola): 27 28 29</p>
       <label for="rNome">Nome</label><input id="rNome" autocomplete="given-name" required maxlength="40">
       <label for="rCogn">Cognome</label><input id="rCogn" autocomplete="family-name" required maxlength="40">
       <label id="lProv">Da dove giocate?</label>
