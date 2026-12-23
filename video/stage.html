@@ -360,7 +360,7 @@ async function seek(t) {
     } else et.style.display = 'none';
   }
   if (id === 6) {
-    await una('s6load', true, async () => { tocchi.length = 0; await setMock({ esito: 'valida' }); await caricaSito('sito/index.html?l=2'); doc().getElementById('sNum').value = ''; fr.contentWindow.scrollTo(0, 0); });
+    await una('s6load', true, async () => { tocchi.length = 0; await setMock({ esito: 'valida' }); try { const g = JSON.parse(fr.contentWindow.localStorage.getItem('tombola_giocatore_v2') || '{}'); fr.contentWindow.localStorage.setItem('tombola_giocatore_v2', JSON.stringify({ ...g, nome: 'Maria', cognome: 'Bianchi', provenienza: 'Luino', cartelle: [27, 28] })); } catch {} await caricaSito('sito/index.html?l=2'); doc().getElementById('sNum').value = ''; fr.contentWindow.scrollTo(0, 0); });
     await una('s6barra', lt >= F[1] + .3, async () => { tocca('#bBarra', lt); await new Promise(r => setTimeout(r, 500)); doc().activeElement.blur(); });
     const li = $('passi6').children;
     const T1 = F[1] + 2.6, T2 = F[2] + 1.6, Td = F[3] + 2.0;
