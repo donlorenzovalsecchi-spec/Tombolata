@@ -134,7 +134,7 @@ body{padding-bottom:96px}
     <h2 id="hChi">Prima di iniziare: chi gioca?</h2>
     <div id="chiFatto" hidden></div>
     <form id="fChi" autocomplete="on">
-      <p class="muto" style="margin-top:0">Scrivete il numero della vostra cartella e il vostro nome: se vincete, lo leggeremo in diretta.</p>
+      <p class="muto" style="margin-top:0">Scrivete il numero della vostra cartella e il vostro nome: se vincete, lo leggeremo in diretta. <b>La registrazione è obbligatoria</b>: i premi delle cartelle non registrate non vengono accettati.</p>
       <label for="rNum">Numero della cartella</label>
       <input id="rNum" inputmode="numeric" required autocomplete="off" placeholder="Es. 27">
       <p class="muto" style="margin:4px 0 0">Avete più cartelle? Scrivete tutti i numeri separati da uno spazio: 27 28 29</p>
@@ -165,6 +165,8 @@ body{padding-bottom:96px}
 <dialog class="foglio" id="dSeg" aria-labelledby="hSeg">
   <div class="foglio-testa"><h2 id="hSeg">Hai fatto un premio?</h2><button type="button" data-chiudi>✕ Chiudi</button></div>
   <div class="foglio-corpo" id="boxSeg">
+    <div class="esito esaurito" id="devReg" hidden style="margin:0 0 14px">Per segnalare un premio la cartella dev'essere registrata con il vostro nome.
+      <button type="button" class="grande" id="bDevReg" style="margin-top:10px">Registrate la cartella</button></div>
     <label for="sNum">Numero della cartella vincente</label>
     <input id="sNum" class="num" inputmode="numeric" autocomplete="off" placeholder="N°">
     <div class="chips" id="sChips"></div>
@@ -304,12 +306,9 @@ body{padding-bottom:96px}
       const r = await rpc('segnala', { p_id: num, p_tipo: tipo });
       gioc.segnalate = [...new Set([...(gioc.segnalate || []), num])]; salvaGioc(); aggiornaMie();
       $('esito').innerHTML = `<div class="esito ${esc(r.esito)}">${esc(r.msg)}${r.premio ? `<br>Premio: <b>${esc(r.premio)}</b>` : ''}</div>`;
-      if (r.esito === 'valida' && r.registrato === false) {
-        $('chiFatto').hidden = true; $('fChi').hidden = false;
-        if (!numeri($('rNum').value).includes(num)) $('rNum').value = ($('rNum').value + ' ' + num).trim();
-        $('boxChi').style.outline = '4px solid var(--oro)';
-        $('esito').insertAdjacentHTML('beforeend', '<button type="button" class="grande" id="bVaiChi" style="margin-top:12px">Scrivete il vostro nome</button>');
-        $('bVaiChi').onclick = () => { $('dSeg').close(); $('boxChi').scrollIntoView({ behavior: 'smooth' }); $('rNome').focus({ preventScroll: true }); };
+      if (r.registrato === false) {
+        $('esito').insertAdjacentHTML('beforeend', '<button type="button" class="grande" id="bVaiChi" style="margin-top:12px">Registrate la cartella</button>');
+        $('bVaiChi').onclick = () => vaiARegistrare(num);
       }
     } catch (x) { $('esito').innerHTML = `<div class="esito errore">${esc(x.message)}</div>`; }
     for (const x of $('sTipi').children) x.disabled = false;
@@ -360,7 +359,18 @@ body{padding-bottom:96px}
   for (const d of [$('dSeg'), $('dFoto')]) {
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-chiudi]')) d.close(); });   // tocco fuori o "Chiudi"
   }
+  // registrazione obbligatoria: dal foglio del premio si torna al riquadro "Chi gioca"
+  function vaiARegistrare(num) {
+    $('dSeg').close();
+    $('chiFatto').hidden = true; $('fChi').hidden = false;
+    if (num && !numeri($('rNum').value).includes(num)) $('rNum').value = ($('rNum').value + ' ' + num).trim();
+    $('boxChi').style.outline = '4px solid var(--oro)';
+    $('boxChi').scrollIntoView({ behavior: 'smooth' });
+    ($('rNum').value ? $('rNome') : $('rNum')).focus({ preventScroll: true });
+  }
+  $('bDevReg').addEventListener('click', () => vaiARegistrare(parseInt($('sNum').value, 10)));
   $('bBarra').addEventListener('click', () => {
+    $('devReg').hidden = !!(gioc.nome && gioc.cartelle.length);
     $('esito').innerHTML = ''; disegnaChips(); $('dSeg').showModal(); $('dSeg').scrollTop = 0;
     ($('sNum').value ? $('sTipi').firstChild : $('sNum')).focus();
     aggiornaMie();

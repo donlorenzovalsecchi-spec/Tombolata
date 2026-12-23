@@ -195,6 +195,12 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       <p class="muto">Nella finestra di stampa scegli "Salva come PDF". L'elenco CSV contiene numero, famiglia e un link alla pagina delle famiglie con il numero già scritto.</p>
       <div id="anteprima" style="display:grid;gap:12px;margin-top:12px"></div>
     </div>
+    <div class="box">
+      <h2>Cartelle registrate</h2>
+      <p class="muto" id="regRiep" style="margin-top:0"></p>
+      <label for="regCerca">Cerca per numero, nome o cognome</label><input id="regCerca" type="search" autocomplete="off">
+      <div class="scroll finestra" style="margin-top:12px"><table><thead><tr><th>Cartella</th><th>Nome</th><th>Cognome</th><th>Da dove</th></tr></thead><tbody id="tReg"></tbody></table></div>
+    </div>
   </section>
 
   <!-- FOTO -->
@@ -287,7 +293,21 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   // ---------- estrazione ----------
   $('tab90').innerHTML = Array.from({ length: 90 }, (_, i) => `<button data-n="${i + 1}" aria-label="Numero ${i + 1}">${i + 1}</button>`).join('');
 
+  function disegnaRegistrati() {
+    const l = stato.elenco_registrati || [], q = $('regCerca').value.trim().toLowerCase();
+    const persona = r => (r.nome + '|' + (r.cognome || '')).trim().toLowerCase();
+    const per = pr => new Set(l.filter(r => r.provenienza === pr).map(persona)).size;
+    $('regRiep').textContent = l.length
+      ? `${l.length} ${l.length === 1 ? 'cartella registrata' : 'cartelle registrate'} da ${new Set(l.map(persona)).size} persone · Luino: ${per('Luino')} · Gorgonzola: ${per('Gorgonzola')}`
+      : 'Nessuna cartella registrata finora.';
+    const vis = q ? l.filter(r => String(r.id) === q || `${r.nome} ${r.cognome || ''} ${r.famiglia || ''}`.toLowerCase().includes(q)) : l;
+    $('tReg').innerHTML = vis.map(r => `<tr><td><b>${r.id}</b></td><td>${esc(r.nome)}</td><td>${esc(r.cognome || '')}</td><td>${esc(r.provenienza || '')}</td></tr>`).join('')
+      || `<tr><td colspan="4" class="muto">${q ? 'Nessun risultato.' : '—'}</td></tr>`;
+  }
+  $('regCerca').addEventListener('input', disegnaRegistrati);
+
   function disegna() {
+    disegnaRegistrati();
     $('sottot').textContent = stato.impostazioni.titolo;
     const msg = stato.impostazioni.messaggio;
     $('msgOra').hidden = $('bMsgTogli').hidden = !msg;

@@ -32,6 +32,13 @@ html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,s
 .palio b{font-size:3.4vw;line-height:1;color:#f2b705;min-width:2.6vw;text-align:center;font-variant-numeric:tabular-nums}
 .palio span{font-size:1.6vw;font-weight:700}
 .palio div.zero{opacity:.35}.palio div.zero b{color:#fff}
+/* chi sta giocando */
+.gioco{display:grid;grid-template-columns:1fr 1fr;gap:.9vw}
+.gioco div{background:#ffffff14;border-radius:1vw;padding:.8vw 1vw;display:flex;align-items:baseline;gap:.8vw}
+.gioco b{font-size:2.6vw;line-height:1;font-variant-numeric:tabular-nums}
+.gioco span{font-size:1.4vw;font-weight:600}
+.gioco .Luino b{color:#ff9aa9}.gioco .Gorgonzola b{color:#8fe0b5}
+.gioco .tot{grid-column:1/-1;background:#ffffff0d}.gioco .tot b{color:#f2b705}
 /* messaggio della regia (solo quando c'è) */
 .msg{flex:none;background:#f2b705;color:#3a1d06;border-radius:1vw;padding:1vw 1.3vw;font-size:1.9vw;font-weight:700;text-align:center;box-shadow:0 .6vw 1.6vw #0007;line-height:1.2}
 .msg[hidden]{display:none}
@@ -64,6 +71,10 @@ html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,s
     <div>
       <p class="etich">Ancora in palio</p>
       <div class="palio" id="palio"></div>
+    </div>
+    <div>
+      <p class="etich">Stanno giocando (persone)</p>
+      <div class="gioco" id="gioco"></div>
     </div>
   </div>
   <div class="tab" id="tab"></div>
@@ -109,6 +120,9 @@ html,body{margin:0;height:100%;background:#0c3326;color:#fff;font-family:Rubik,s
       }
       // premi ancora in palio, per tipo
       const n = t => s.premi.filter(x => x.tipo === t && x.stato === 'in_palio').length;
+      const g = s.giocatori || {};
+      $('gioco').innerHTML = ['Luino', 'Gorgonzola'].map(pr => `<div class="${pr}"><b>${g[pr] || 0}</b><span>${pr}</span></div>`).join('')
+        + `<div class="tot"><b>${g.cartelle || 0}</b><span>${g.cartelle === 1 ? 'cartella in gioco' : 'cartelle in gioco'}</span></div>`;
       $('palio').innerHTML = TIPI.map(t => `<div class="${n(t) ? '' : 'zero'}"><b>${n(t)}</b><span>${esc(NOME_TIPO[t])}</span></div>`).join('');
     } catch (e) { $('err').textContent = 'Connessione: ' + e.message; }
   }
