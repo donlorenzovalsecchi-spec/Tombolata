@@ -199,7 +199,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       <h2>Cartelle registrate</h2>
       <p class="muto" id="regRiep" style="margin-top:0"></p>
       <label for="regCerca">Cerca per numero, nome o cognome</label><input id="regCerca" type="search" autocomplete="off">
-      <div class="scroll finestra" style="margin-top:12px"><table><thead><tr><th>Cartella</th><th>Nome</th><th>Cognome</th><th>Da dove</th></tr></thead><tbody id="tReg"></tbody></table></div>
+      <div class="scroll finestra" style="margin-top:12px"><table><thead><tr><th>Cartella</th><th>Nome</th><th>Cognome</th><th>Da dove</th><th></th></tr></thead><tbody id="tReg"></tbody></table></div>
     </div>
   </section>
 
@@ -301,10 +301,22 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
       ? `${l.length} ${l.length === 1 ? 'cartella registrata' : 'cartelle registrate'} da ${new Set(l.map(persona)).size} persone · Luino: ${per('Luino')} · Gorgonzola: ${per('Gorgonzola')}`
       : 'Nessuna cartella registrata finora.';
     const vis = q ? l.filter(r => String(r.id) === q || `${r.nome} ${r.cognome || ''} ${r.famiglia || ''}`.toLowerCase().includes(q)) : l;
-    $('tReg').innerHTML = vis.map(r => `<tr><td><b>${r.id}</b></td><td>${esc(r.nome)}</td><td>${esc(r.cognome || '')}</td><td>${esc(r.provenienza || '')}</td></tr>`).join('')
-      || `<tr><td colspan="4" class="muto">${q ? 'Nessun risultato.' : '—'}</td></tr>`;
+    $('tReg').innerHTML = vis.map(r => `<tr><td><b>${r.id}</b></td><td>${esc(r.nome)}</td><td>${esc(r.cognome || '')}</td><td>${esc(r.provenienza || '')}</td>
+      <td style="white-space:nowrap;text-align:right"><button class="picc sec" data-dati="${r.id}">Modifica</button> <button class="picc sec" data-togreg="${r.id}">Togli</button></td></tr>`).join('')
+      || `<tr><td colspan="5" class="muto">${q ? 'Nessun risultato.' : '—'}</td></tr>`;
   }
   $('regCerca').addEventListener('input', disegnaRegistrati);
+  $('tReg').addEventListener('click', async e => {
+    const b = e.target.closest('[data-togreg]'); if (!b) return;
+    const id = +b.dataset.togreg, r = (stato.elenco_registrati || []).find(x => x.id === id); if (!r) return;
+    const vinti = stato.premi.filter(p => p.stato === 'assegnato' && p.cartella === id);
+    if (!confirm(`Togliere la registrazione della cartella ${id} (${r.nome} ${r.cognome || ''}, ${r.provenienza || 'senza provenienza'})?\n\n`
+      + (vinti.length ? `Attenzione: questa cartella ha già vinto (${vinti.map(p => p.descrizione).join(', ')}): nella classifica il premio resterà senza nome.\n\n` : '')
+      + 'Finché non viene registrata di nuovo, la cartella non potrà segnalare premi.')) return;
+    b.disabled = true;
+    try { await a('admin_registra', { p_id: id, p_nome: '', p_cognome: '', p_provenienza: null }); toast(`Registrazione della cartella ${id} tolta`); await aggiorna(); }
+    catch (err) { toast(err.message, 'err'); b.disabled = false; }
+  });
 
   function disegna() {
     disegnaRegistrati();
@@ -618,7 +630,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-dati]'); if (!b) return;
     datiCart = +b.dataset.dati;
-    const s = stato.segnalazioni.find(x => x.cartella_id === datiCart) || {};
+    const s = stato.segnalazioni.find(x => x.cartella_id === datiCart) || (stato.elenco_registrati || []).find(x => x.id === datiCart) || {};
     $('dDatiCart').textContent = 'Cartella ' + datiCart + (s.famiglia ? ' · ' + s.famiglia : '');
     $('dNome').value = s.nome || ''; $('dCogn').value = s.cognome || ''; $('dProv').value = s.provenienza || '';
     $('dDati').showModal();
