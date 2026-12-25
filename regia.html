@@ -299,22 +299,24 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     const per = pr => new Set(l.filter(r => r.provenienza === pr).map(persona)).size;
     $('regRiep').textContent = l.length
       ? `${l.length} ${l.length === 1 ? 'cartella registrata' : 'cartelle registrate'} da ${new Set(l.map(persona)).size} persone · Luino: ${per('Luino')} · Gorgonzola: ${per('Gorgonzola')}`
+        + ((d => d ? ` · ${d} ${d === 1 ? 'numero registrato' : 'numeri registrati'} da più persone` : '')(new Set(l.filter(r => r.doppia).map(r => r.id)).size))
       : 'Nessuna cartella registrata finora.';
     const vis = q ? l.filter(r => String(r.id) === q || `${r.nome} ${r.cognome || ''} ${r.famiglia || ''}`.toLowerCase().includes(q)) : l;
-    $('tReg').innerHTML = vis.map(r => `<tr><td><b>${r.id}</b></td><td>${esc(r.nome)}</td><td>${esc(r.cognome || '')}</td><td>${esc(r.provenienza || '')}</td>
-      <td style="white-space:nowrap;text-align:right"><button class="picc sec" data-dati="${r.id}">Modifica</button> <button class="picc sec" data-togreg="${r.id}">Togli</button></td></tr>`).join('')
+    $('tReg').innerHTML = vis.map(r => `<tr><td><b>${r.id}</b>${r.doppia ? ' <span class="pill" style="background:var(--oro);color:#2a1a1e" title="Stesso numero registrato da più persone">doppia</span>' : ''}</td><td>${esc(r.nome)}</td><td>${esc(r.cognome || '')}</td><td>${esc(r.provenienza || '')}</td>
+      <td style="white-space:nowrap;text-align:right"><button class="picc sec" data-regmod="${r.reg}">Modifica</button> <button class="picc sec" data-togreg="${r.reg}">Togli</button></td></tr>`).join('')
       || `<tr><td colspan="5" class="muto">${q ? 'Nessun risultato.' : '—'}</td></tr>`;
   }
   $('regCerca').addEventListener('input', disegnaRegistrati);
   $('tReg').addEventListener('click', async e => {
     const b = e.target.closest('[data-togreg]'); if (!b) return;
-    const id = +b.dataset.togreg, r = (stato.elenco_registrati || []).find(x => x.id === id); if (!r) return;
-    const vinti = stato.premi.filter(p => p.stato === 'assegnato' && p.cartella === id);
-    if (!confirm(`Togliere la registrazione della cartella ${id} (${r.nome} ${r.cognome || ''}, ${r.provenienza || 'senza provenienza'})?\n\n`
-      + (vinti.length ? `Attenzione: questa cartella ha già vinto (${vinti.map(p => p.descrizione).join(', ')}): nella classifica il premio resterà senza nome.\n\n` : '')
-      + 'Finché non viene registrata di nuovo, la cartella non potrà segnalare premi.')) return;
+    const reg = +b.dataset.togreg, r = (stato.elenco_registrati || []).find(x => x.reg === reg); if (!r) return;
+    const id = r.id, stessa = x => (x.nome || '').toLowerCase() === r.nome.toLowerCase() && (x.cognome || '').toLowerCase() === (r.cognome || '').toLowerCase();
+    const vinti = stato.premi.filter(p => p.stato === 'assegnato' && p.cartella === id && stessa(p));
+    if (!confirm(`Togliere la registrazione della cartella ${id} a nome di ${r.nome} ${r.cognome || ''} (${r.provenienza || 'senza provenienza'})?\n\n`
+      + (vinti.length ? `Questa persona ha già vinto con la cartella (${vinti.map(p => p.descrizione).join(', ')}): il premio resta a suo nome.\n\n` : '')
+      + (r.doppia ? 'Le altre persone registrate con questo numero restano registrate.' : 'Finché non viene registrata di nuovo, la cartella non potrà segnalare premi.'))) return;
     b.disabled = true;
-    try { await a('admin_registra', { p_id: id, p_nome: '', p_cognome: '', p_provenienza: null }); toast(`Registrazione della cartella ${id} tolta`); await aggiorna(); }
+    try { await a('admin_reg_togli', { p_reg: reg }); toast(`Registrazione della cartella ${id} tolta`); await aggiorna(); }
     catch (err) { toast(err.message, 'err'); b.disabled = false; }
   });
 
@@ -337,7 +339,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
     $('feed').innerHTML = seg.length ? seg.map(s => `<div class="sg ${esc(s.esito)}">
       <div class="t"><span>${esc(NOME_TIPO[s.tipo] || s.tipo)} · cartella ${esc(s.cartella_id)}${s.riga ? ' · riga ' + esc(s.riga) : ''}${chi(s) ? ' · ' + esc(chi(s)) : ''}</span><span class="pill">${esc(ESITI[s.esito] || s.esito)}</span></div>
       <small>${ora(s.at)}${s.numero_decisivo ? ` · completato con il ${esc(s.numero_decisivo)} (${esc(s.raggiunto_al)}° estratto)` : ''} · segnalato al ${esc(s.estratti_al_momento)}° estratto${s.premio ? ' · ' + esc(s.premio) : ''}</small>
-      ${s.esito === 'valida' ? `<div class="riga" style="margin-top:6px;gap:6px">${s.nome ? '' : '<span class="pill" style="background:var(--oro);color:#2a1a1e">Vincitore non registrato</span>'}<button class="picc sec" data-dati="${s.cartella_id}">${s.nome ? 'Correggi dati' : 'Inserisci dati'}</button><button class="picc sec" data-annvin="${s.id}">Annulla vincita</button></div>` : ''}
+      ${s.esito === 'valida' ? `<div class="riga" style="margin-top:6px;gap:6px">${s.nome ? '' : '<span class="pill" style="background:var(--oro);color:#2a1a1e">Vincitore non registrato</span>'}<button class="picc sec" data-segdati="${s.id}">${s.nome ? 'Correggi dati' : 'Inserisci dati'}</button><button class="picc sec" data-annvin="${s.id}">Annulla vincita</button></div>` : ''}
       ${['pari_merito', 'esaurito'].includes(s.esito) ? `<div style="margin-top:6px"><button class="picc verde" data-pari="${s.id}">Conferma come pari merito</button></div>` : ''}
     </div>`).join('') : '<p class="muto">Ancora nessuna segnalazione.</p>';
     const vinti = stato.premi.filter(p => p.stato === 'assegnato'), rg = stato.registrati;
@@ -626,19 +628,21 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px so
   });
 
   // ---------- dati vincitore e elenco premi ----------
-  let datiCart = null;
+  let datiDi = null;   // { reg } dall'elenco registrati oppure { seg } da una segnalazione
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-dati]'); if (!b) return;
-    datiCart = +b.dataset.dati;
-    const s = stato.segnalazioni.find(x => x.cartella_id === datiCart) || (stato.elenco_registrati || []).find(x => x.id === datiCart) || {};
-    $('dDatiCart').textContent = 'Cartella ' + datiCart + (s.famiglia ? ' · ' + s.famiglia : '');
+    const b = e.target.closest('[data-regmod],[data-segdati]'); if (!b) return;
+    let s;
+    if (b.dataset.regmod) { datiDi = { reg: +b.dataset.regmod }; s = (stato.elenco_registrati || []).find(x => x.reg === datiDi.reg) || {}; }
+    else { datiDi = { seg: +b.dataset.segdati }; s = stato.segnalazioni.find(x => x.id === datiDi.seg) || {}; s = { ...s, id: s.cartella_id }; }
+    $('dDatiCart').textContent = 'Cartella ' + s.id + (s.famiglia ? ' · ' + s.famiglia : '');
     $('dNome').value = s.nome || ''; $('dCogn').value = s.cognome || ''; $('dProv').value = s.provenienza || '';
     $('dDati').showModal();
   });
   $('dAnn').addEventListener('click', () => $('dDati').close());
   $('fDati').addEventListener('submit', async e => {
     e.preventDefault();
-    try { await a('admin_registra', { p_id: datiCart, p_nome: $('dNome').value, p_cognome: $('dCogn').value, p_provenienza: $('dProv').value || null }); $('dDati').close(); toast('Dati salvati'); aggiorna(); }
+    const dati = { p_nome: $('dNome').value, p_cognome: $('dCogn').value, p_provenienza: $('dProv').value || null };
+    try { await (datiDi.reg ? a('admin_reg_modifica', { p_reg: datiDi.reg, ...dati }) : a('admin_seg_dati', { p_seg: datiDi.seg, ...dati })); $('dDati').close(); toast('Dati salvati'); aggiorna(); }
     catch (err) { toast(err.message, 'err'); }
   });
   $('bElenco').addEventListener('click', async () => {

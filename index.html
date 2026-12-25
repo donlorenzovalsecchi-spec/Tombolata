@@ -106,6 +106,8 @@ body{padding-bottom:96px}
 .numriga input{flex:1;min-width:0;margin:0}
 .numriga button{flex:0 0 auto;min-height:48px;padding:8px 14px}
 #bAltraCart{width:100%;margin-top:8px;-webkit-tap-highlight-color:transparent}
+.aiuto{text-align:center;margin:6px 0 18px;font-size:17px}
+.aiuto a{font-weight:700;color:var(--rosso,#b0122c);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -163,6 +165,8 @@ body{padding-bottom:96px}
   </section>
 
   <details class="box"><summary style="cursor:pointer;font-weight:600">Tutti i numeri estratti</summary><div class="estratti-tutti" id="tutti"></div></details>
+
+  <p class="aiuto">Problemi o domande? Chiamate l'organizzatore: <a href="tel:+393336514096">333 651 4096</a></p>
 
 </div></main>
 
@@ -273,6 +277,7 @@ body{padding-bottom:96px}
     $('hChi').textContent = fatto ? 'Chi gioca' : 'Prima di iniziare: chi gioca?';
     if (fatto) $('chiFatto').innerHTML = `<div class="salvato">Giocate come <b>${esc(gioc.nome)} ${esc(gioc.cognome)}</b> (${esc(gioc.provenienza)})<br>
       ${gioc.cartelle.length === 1 ? 'Cartella' : 'Cartelle'} n° <b>${gioc.cartelle.join(', ')}</b></div>
+      ${(gioc.doppie || []).filter(n => gioc.cartelle.includes(n)).length ? `<div class="esito esaurito" style="margin-top:10px">Attenzione: ${(d => d.length === 1 ? `la cartella n° <b>${d[0]}</b> è registrata` : `le cartelle n° <b>${d.join(', ')}</b> sono registrate`)((gioc.doppie || []).filter(n => gioc.cartelle.includes(n)))} anche da un'altra persona con lo stesso numero. Per ogni premio vince chi lo segnala per primo: quando lo fate, toccate subito "Ho fatto un premio!".</div>` : ''}
       <div class="azioni-chi"><button type="button" class="sec" id="bModChi">Cambia o aggiungi una cartella</button>
       <button type="button" class="sec" id="bCancChi">Cancella la registrazione</button></div>`;
     impostaNumeri([...new Set([...gioc.cartelle, ...(daLink ? [daLink] : [])])]);
@@ -305,11 +310,12 @@ body{padding-bottom:96px}
     if (!provSel) { toast('Toccate Luino o Gorgonzola', 'err'); return; }
     const nome = $('rNome').value.trim(), cognome = $('rCogn').value.trim();
     $('bChi').disabled = true; $('bChi').textContent = 'Salvo…';
-    const ok = [], err = [];
+    const ok = [], err = [], doppie = [];
     for (const id of lista) {
       try {
         const r = await rpc('registra_giocatore', { p_id: id, p_nome: nome, p_cognome: cognome, p_provenienza: provSel });
         (r.ok ? ok : err).push(r.ok ? id : r.msg);
+        if (r.ok && r.doppia) doppie.push(id);
       } catch (x) { err.push(x.message); }
     }
     const tolte = (gioc.nome ? gioc.cartelle : []).filter(id => !lista.includes(id));
@@ -317,7 +323,7 @@ body{padding-bottom:96px}
     $('bChi').disabled = false; $('bChi').textContent = 'Salva';
     if (ok.length) {
       const cap = t => t.toLowerCase().replace(/(^|[\s'-])\S/g, c => c.toUpperCase());
-      gioc = { ...gioc, nome: cap(nome), cognome: cap(cognome), provenienza: provSel, cartelle: ok };
+      gioc = { ...gioc, nome: cap(nome), cognome: cap(cognome), provenienza: provSel, cartelle: ok, doppie };
       salvaGioc();
       if (!$('fFam').value) $('fFam').value = `${gioc.nome} ${gioc.cognome}`;
       if (!$('sNum').value) $('sNum').value = ok[0];
@@ -345,7 +351,7 @@ body{padding-bottom:96px}
     for (const x of $('sTipi').children) x.disabled = true;
     $('esito').innerHTML = '<div class="esito">Controllo in corso…</div>';
     try {
-      const r = await rpc('segnala', { p_id: num, p_tipo: tipo });
+      const r = await rpc('segnala', { p_id: num, p_tipo: tipo, p_nome: gioc.nome || null, p_cognome: gioc.cognome || null });
       gioc.segnalate = [...new Set([...(gioc.segnalate || []), num])]; salvaGioc(); aggiornaMie();
       $('esito').innerHTML = `<div class="esito ${esc(r.esito)}">${esc(r.msg)}${r.premio ? `<br>Premio: <b>${esc(r.premio)}</b>` : ''}</div>`;
       if (r.registrato === false) {
@@ -494,7 +500,7 @@ body{padding-bottom:96px}
     $('boxMiei').hidden = !lista.length;
     if (!lista.length) return;
     try {
-      const r = await rpc('mie_segnalazioni', { p_cartelle: lista });
+      const r = await rpc('mie_segnalazioni', { p_cartelle: lista, p_nome: gioc.nome || null, p_cognome: gioc.cognome || null });
       const vinti = r.filter(s => s.esito === 'valida');
       $('nessunPremio').hidden = vinti.length > 0;
       $('premiVinti').innerHTML = vinti.map(s => `<li><b>${esc(s.premio || NOME_TIPO[s.tipo])}</b>${esc(NOME_TIPO[s.tipo] || s.tipo)} con la cartella n° ${esc(s.cartella)}</li>`).join('');
